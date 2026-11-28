@@ -6,6 +6,7 @@ import ProcessSection from '@/components/sections/ProcessSection.vue'
 // Branch feat/projetos-lista-webgl: lista vertical em WebGL no lugar do carrossel (ProjectsSection
 // continua no projeto para comparação — basta trocar o componente abaixo).
 import ProjectsList from '@/components/sections/ProjectsList.vue'
+import ContactSection from '@/components/sections/ContactSection.vue'
 import ShapeTrail from '@/components/ui/ShapeTrail.vue'
 </script>
 
@@ -25,6 +26,7 @@ import ShapeTrail from '@/components/ui/ShapeTrail.vue'
       <AboutSection />
       <ProcessSection />
       <ProjectsList />
+      <ContactSection />
     </main>
     <ShapeTrail />
   </div>

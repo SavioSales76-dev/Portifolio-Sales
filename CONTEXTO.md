@@ -182,6 +182,11 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
   - **Imagens estáticas, sem vídeo** (decisão de 2026-11-27): ver frame "Projetos — showcase (imagens estáticas)" (`49:103`) e a nota ao lado; componente "Showcase card — imagem" na página ui (variantes Logo / Imagem / Site).
 
 ### 5.6 Contato (fundo escuro) — "cortina"
+> **Redesenhado em 2026-11-28** (Figma "Contato — redesenho (cabe em 1 tela)" + nota; componente "Contato / Canal" na página ui). Implementado em `src/components/sections/ContactSection.vue`, canais em `CHANNELS` (`src/data/site.js`). **Os cards abaixo foram substituídos por uma lista de canais** — o texto a seguir descreve a versão antiga.
+> - Cabe em 1 tela: `{ Contato }` + selo "Agenda · Disponível em 2027" (ponto coral pulsando), título 120px (2ª linha em gradiente, letra por letra) + flor, lista de 3 linhas (E-mail, WhatsApp, Instagram): índice · canal · contato · legenda · seta.
+> - Hover: a linha enche com o gradiente coral → rosa da esquerda, textos escurecem, seta ↗ gira para →. E-mail: clique copia e mostra "Copiado!". WhatsApp/Instagram: nova aba.
+> - Mobile: cada linha vira bloco. Mantém cantos de baixo 40px + sombra (cortina).
+
 - `{ Contato }` + título 150px: "Vamos criar algo / **que se mova?**" (2ª linha em gradiente) + flor.
 - Dois cards (616×380, raio 32, padding 40):
   - **E-mail** (gradiente coral→rosa, texto escuro) — "01 — Projetos e orçamentos" · "Conte sobre o projeto, prazos e referências. É o melhor canal para propostas."
