@@ -15,4 +15,5 @@ export const SHAPE_GRADIENTS = {
   resilience: ['#1d2bd8', '#7f95ff'],
   lutra: ['#0f6e6e', '#f28c38'],
   rastro: ['#e0ff1d', '#8fb300'],
+  pressets: ['#fe6601', '#f6f4ed'],
 }

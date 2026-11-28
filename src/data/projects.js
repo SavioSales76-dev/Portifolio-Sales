@@ -5,6 +5,7 @@
 // shape/gradient = shape-tema do título (shapes.gallery), ao lado do nome do projeto.
 import resilienceLogo from '@/assets/projects/resilience-logo.svg'
 import rastroLogo from '@/assets/projects/rastro-logo.svg'
+import pressetsLogo from '@/assets/projects/pressets-logo.svg'
 import lutra1920 from '@/assets/projects/lutra-cover-1920.webp'
 import lutra960 from '@/assets/projects/lutra-cover-960.webp'
 
@@ -52,6 +53,21 @@ export const PROJECTS = [
       src: lutra1920,
       srcset: `${lutra960} 960w, ${lutra1920} 1920w`,
       alt: 'Capa da Lutra: campo dourado ao pôr do sol com o nome Lutra em serifa',
+    },
+  },
+  {
+    id: 'pressets',
+    name: 'Pressets',
+    title: 'Pressets — loja de presets de guitarra',
+    tools: ['Identidade visual', 'Site', 'E-commerce'],
+    shape: 'arcsS',
+    gradient: 'pressets',
+    caseUrl: null,
+    media: {
+      type: 'logo',
+      background: '#17181a',
+      logo: pressetsLogo,
+      alt: 'Logotipo Sales, em pincel, da loja Pressets',
     },
   },
 ]
