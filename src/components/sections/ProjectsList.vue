@@ -11,7 +11,7 @@ import { ProjectsGL, supportsWebGL } from '@/lib/projectsGL'
 import { PROJECTS } from '@/data/projects'
 import SectionLabel from '@/components/ui/SectionLabel.vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import Shape from '@/components/ui/Shape.vue'
+import ProjectMark from '@/components/ui/ProjectMark.vue'
 
 const N = PROJECTS.length
 const pad = (n) => String(n).padStart(2, '0')
@@ -22,7 +22,7 @@ const figures = ref([])
 const items = ref([])
 const titleInner = ref(null)
 const toolsInner = ref(null)
-const shapeEl = ref(null)
+const markEls = ref([]) // selos empilhados (um por projeto) dentro da janela do ícone
 const counterStrip = ref(null)
 const indexList = ref(null)
 const indexItems = ref([])
@@ -98,16 +98,30 @@ function updateIndex(p) {
 // Segue a direção do scroll: descendo, o novo entra por baixo; subindo, por cima.
 // Trocas rápidas não se atropelam: a mais recente cancela a anterior (token).
 function setActive(i) {
-  const dir = i > active.value ? 1 : -1
+  const prev = active.value
+  const dir = i > prev ? 1 : -1
   active.value = i
   if (reduceMotion) {
     shown.value = i
     gsap.set(counterStrip.value, { yPercent: (-100 * i) / N })
+    markEls.value.forEach((el, k) => gsap.set(el, { yPercent: k === i ? 0 : 110 }))
     return
   }
   gsap.to(counterStrip.value, { yPercent: (-100 * i) / N, duration: 0.9, ease: 'expo.out', overwrite: true })
-  gsap.to(shapeEl.value, { rotate: `+=${90 * dir}`, scale: 1, duration: 0.9, ease: 'back.out(1.8)', overwrite: 'auto' })
+  swapMark(prev, i, dir)
   swapDetails(i, dir)
+}
+
+// Ícone: roleta. O selo antigo sai girando na direção do scroll e o novo entra pelo lado
+// oposto, com um leve elástico — dentro da "janela" de 32px (overflow hidden).
+function swapMark(prev, i, dir) {
+  const out = markEls.value[prev]
+  const inn = markEls.value[i]
+  if (!out || !inn || out === inn) return
+  gsap.to(out, { yPercent: -110 * dir, rotate: -28 * dir, scale: 0.6, duration: 0.45, ease: 'power3.in', overwrite: true })
+  gsap.fromTo(inn,
+    { yPercent: 110 * dir, rotate: 28 * dir, scale: 0.6 },
+    { yPercent: 0, rotate: 0, scale: 1, duration: 0.9, ease: 'back.out(1.6)', delay: 0.12, overwrite: true })
 }
 
 function splitTitle() {
@@ -205,6 +219,8 @@ function onResize() {
 
 onMounted(async () => {
   reduceMotion = window.matchMedia(MQ.reduceMotion).matches
+  // Selos: só o do projeto ativo dentro da janela; os outros esperam abaixo dela.
+  markEls.value.forEach((el, k) => gsap.set(el, { y: 0, yPercent: k === 0 ? 0 : 110 }))
   io = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting
     if (canvas.value) canvas.value.style.visibility = visible ? 'visible' : 'hidden'
@@ -259,8 +275,11 @@ onBeforeUnmount(() => {
             <span> / {{ pad(N) }}</span>
           </p>
           <div class="pl__title-row">
-            <span ref="shapeEl" class="pl__shape" aria-hidden="true">
-              <Shape :name="current.shape" :gradient="current.gradient" />
+            <!-- Janela do ícone: os selos ficam empilhados e trocam como uma roleta -->
+            <span class="pl__mark" aria-hidden="true">
+              <span v-for="(p, k) in PROJECTS" :key="p.id" ref="markEls" class="pl__mark-item">
+                <ProjectMark :id="p.id" />
+              </span>
             </span>
             <span class="pl__mask"><span ref="titleInner" v-text="current.title" class="pl__title" /></span>
           </div>
@@ -356,7 +375,8 @@ onBeforeUnmount(() => {
 /* ---------- Coluna esquerda ---------- */
 .pl__details { display: none; }
 .pl__counter {
-  display: inline-flex;
+  display: flex; /* bloco: começa rente ao topo, alinhado com "Índice" do outro lado */
+  width: fit-content;
   margin-bottom: 20px;
   font-family: var(--font-mono);
   font-weight: 500;
@@ -369,8 +389,20 @@ onBeforeUnmount(() => {
 .pl__counter-mask { display: inline-block; height: 1.2em; overflow: hidden; }
 .pl__counter-strip { display: flex; flex-direction: column; }
 .pl__title-row { display: flex; align-items: center; gap: 12px; }
-.pl__shape { flex: none; width: 28px; height: 28px; }
-.pl__shape :deep(svg) { width: 100%; height: 100%; }
+.pl__mark {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  overflow: hidden; /* a "janela" da roleta */
+}
+.pl__mark-item {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.pl__mark-item:not(:first-child) { transform: translateY(110%); } /* antes do JS: só o 1º visível */
 .pl__mask { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
 .pl__title, .pl__tools { display: block; will-change: transform; }
 .pl__title { font-size: clamp(20px, 1.8vw, 26px); line-height: 1.3; }
@@ -405,7 +437,8 @@ onBeforeUnmount(() => {
 .pl__index { display: none; }
 .pl__index-caption {
   display: block;
-  margin-bottom: 12px;
+  margin-bottom: 20px; /* igual ao contador: a lista começa na altura do título */
+  line-height: 1.2;
   font-family: var(--font-mono);
   font-weight: 500;
   font-size: 12px;
@@ -417,7 +450,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 6px;
+  gap: 4px;
   padding-right: 22px; /* espaço do marcador */
 }
 /* Marcador que desliza entre os nomes acompanhando o scroll */
@@ -436,14 +469,17 @@ onBeforeUnmount(() => {
 .pl__index-item { --near: 0; }
 .pl__index-item .pl__index-btn {
   opacity: calc(.4 + .6 * var(--near));
-  transform: translateX(calc(-6px * var(--near)));
+  /* todos do mesmo tamanho; o do card no meio da tela cresce um pouco (a partir da direita) */
+  transform: scale(calc(1 + .14 * var(--near)));
+  transform-origin: right center;
 }
 .pl__index-btn {
   display: inline-flex;
   align-items: baseline;
   gap: 10px;
   font-size: 18px;
-  line-height: 1.3;
+  line-height: 32px; /* mesma altura da linha do título (selo de 32px) */
+  will-change: transform;
   color: var(--color-on-light-secondary);
   cursor: pointer;
   transition: color .4s var(--ease-out);
@@ -461,19 +497,25 @@ onBeforeUnmount(() => {
     column-gap: var(--gutter);
     align-items: start;
   }
+  /* Detalhes (esquerda) e índice (direita) ficam fixos na MESMA altura, perto do meio da tela:
+     o contador alinha com "Índice" e o título com a lista de nomes. */
+  .pl__inner { --rail-top: calc(50vh - 56px); }
   .pl__aside {
-    position: sticky;
-    top: clamp(96px, 16vh, 160px);
+    align-self: stretch; /* ocupa a altura toda da lista, para o sticky dos detalhes andar */
     display: flex;
     flex-direction: column;
-    gap: clamp(32px, 22vh, 220px);
   }
-  .pl__details { display: block; }
+  .pl__details {
+    display: block;
+    position: sticky;
+    top: var(--rail-top);
+    margin-top: clamp(64px, 18vh, 200px);
+  }
   .pl__index {
     display: block;
     position: sticky;
-    top: 50vh;          /* alinhado ao meio da tela, onde fica o card atual */
-    transform: translateY(-50%);
+    top: var(--rail-top);
+    margin-top: calc(clamp(64px, 18vh, 200px) + 44px); /* 44px = altura do rótulo { Projetos } */
     text-align: right;
   }
   .pl-meta { display: none; }
