@@ -469,15 +469,15 @@ onBeforeUnmount(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start; /* números 01–04 numa coluna reta */
   gap: 4px;
-  padding-right: 22px; /* espaço do marcador */
+  padding-left: 22px; /* espaço do marcador, à esquerda dos números */
 }
 /* Marcador que desliza entre os nomes acompanhando o scroll */
 .pl__index-marker {
   position: absolute;
   top: 0;
-  right: 0;
+  left: 0;
   width: 8px;
   height: 8px;
   margin-top: -4px;
@@ -489,9 +489,9 @@ onBeforeUnmount(() => {
 .pl__index-item { --near: 0; }
 .pl__index-item .pl__index-btn {
   opacity: calc(.4 + .6 * var(--near));
-  /* todos do mesmo tamanho; o do card no meio da tela cresce um pouco (a partir da direita) */
+  /* todos do mesmo tamanho; o do card no meio da tela cresce um pouco (a partir da esquerda) */
   transform: scale(calc(1 + .22 * var(--near)));
-  transform-origin: right center;
+  transform-origin: left center;
 }
 .pl__index-btn {
   display: inline-flex;
@@ -536,7 +536,10 @@ onBeforeUnmount(() => {
     position: sticky;
     top: var(--rail-top);
     margin-top: calc(clamp(64px, 18vh, 200px) + 44px); /* 44px = altura do rótulo { Projetos } */
-    text-align: right;
+    /* bloco encostado à direita da coluna, conteúdo alinhado à esquerda */
+    width: max-content;
+    margin-left: auto;
+    text-align: left;
   }
   .pl-meta { display: none; }
 }
