@@ -104,24 +104,39 @@ function setActive(i) {
   if (reduceMotion) {
     shown.value = i
     gsap.set(counterStrip.value, { yPercent: (-100 * i) / N })
-    markEls.value.forEach((el, k) => gsap.set(el, { yPercent: k === i ? 0 : 110 }))
+    markState.pos = i
+    renderMarks()
     return
   }
   gsap.to(counterStrip.value, { yPercent: (-100 * i) / N, duration: 0.9, ease: 'expo.out', overwrite: true })
-  swapMark(prev, i, dir)
+  swapMark(i)
   swapDetails(i, dir)
 }
 
-// Ícone: roleta. O selo antigo sai girando na direção do scroll e o novo entra pelo lado
-// oposto, com um leve elástico — dentro da "janela" de 32px (overflow hidden).
-function swapMark(prev, i, dir) {
-  const out = markEls.value[prev]
-  const inn = markEls.value[i]
-  if (!out || !inn || out === inn) return
-  gsap.to(out, { yPercent: -110 * dir, rotate: -28 * dir, scale: 0.6, duration: 0.45, ease: 'power3.in', overwrite: true })
-  gsap.fromTo(inn,
-    { yPercent: 110 * dir, rotate: 28 * dir, scale: 0.6 },
-    { yPercent: 0, rotate: 0, scale: 1, duration: 0.9, ease: 'back.out(1.6)', delay: 0.12, overwrite: true })
+// ---------- Ícone: roleta ----------
+// Uma posição contínua (`markState.pos`, 0 … N−1) é animada até o projeto ativo; cada selo é
+// desenhado pela distância até ela: sobe/desce na janela de 32px (overflow hidden), gira e
+// encolhe ao sair. Como existe UMA animação só, uma troca no meio do caminho (ex.: pular do 1
+// para o 3 passando pelo 2) apenas redireciona o movimento — não há fila, reinício nem espera,
+// então o selo do meio passa direto em vez de travar.
+const markState = { pos: 0 }
+
+function renderMarks() {
+  markEls.value.forEach((el, k) => {
+    const d = k - markState.pos
+    const a = Math.min(Math.abs(d), 1)
+    gsap.set(el, { yPercent: d * 110, rotate: d * 28, scale: 1 - 0.4 * a })
+  })
+}
+
+function swapMark(i) {
+  gsap.to(markState, {
+    pos: i,
+    duration: 0.9,
+    ease: 'expo.out',
+    overwrite: true, // nova troca substitui a anterior a partir de onde ela estava
+    onUpdate: renderMarks,
+  })
 }
 
 function splitTitle() {
@@ -220,7 +235,8 @@ function onResize() {
 onMounted(async () => {
   reduceMotion = window.matchMedia(MQ.reduceMotion).matches
   // Selos: só o do projeto ativo dentro da janela; os outros esperam abaixo dela.
-  markEls.value.forEach((el, k) => gsap.set(el, { y: 0, yPercent: k === 0 ? 0 : 110 }))
+  markEls.value.forEach((el) => gsap.set(el, { y: 0 }))
+  renderMarks()
   io = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting
     if (canvas.value) canvas.value.style.visibility = visible ? 'visible' : 'hidden'
@@ -245,6 +261,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  gsap.killTweensOf(markState)
   gsap.ticker.remove(tick)
   window.removeEventListener('resize', onResize)
   io?.disconnect()

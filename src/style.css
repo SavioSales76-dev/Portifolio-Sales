@@ -95,6 +95,49 @@
   }
 }
 
+/* ---------- Barra de rolagem (padrão do projeto) ----------
+   Trilho no fundo escuro, puxador em pílula com o gradiente coral → rosa.
+   Firefox não aceita gradiente na barra: usa coral sólido.
+   As propriedades padrão (scrollbar-color/width) ficam só para quem não tem ::-webkit-scrollbar:
+   no Chrome 121+ elas têm prioridade e desligariam o gradiente abaixo. */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-coral) var(--color-base);
+  }
+  .menu__panel {
+    scrollbar-color: var(--color-coral) var(--color-cream);
+  }
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-base);
+}
+::-webkit-scrollbar-thumb {
+  /* a borda da cor do trilho deixa o puxador fino e "flutuando" */
+  border: 2px solid var(--color-base);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--color-coral), var(--color-pink));
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 1px;
+  background: linear-gradient(180deg, #ff6f4f, var(--color-pink));
+}
+::-webkit-scrollbar-corner {
+  background: var(--color-base);
+}
+/* Rolagens internas sobre fundo creme (ex.: painel do menu) */
+.menu__panel::-webkit-scrollbar-track,
+.menu__panel::-webkit-scrollbar-corner {
+  background: var(--color-cream);
+}
+.menu__panel::-webkit-scrollbar-thumb {
+  border-color: var(--color-cream);
+}
+
 /* SplitText com tag "span": letras/palavras precisam ser inline-block para aceitar transform */
 .split-char,
 .split-word {
