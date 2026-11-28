@@ -469,15 +469,15 @@ onBeforeUnmount(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start; /* números 01–04 numa coluna reta */
+  align-items: flex-end;
   gap: 4px;
-  padding-left: 22px; /* espaço do marcador, à esquerda dos números */
+  padding-right: 22px; /* espaço do marcador */
 }
 /* Marcador que desliza entre os nomes acompanhando o scroll */
 .pl__index-marker {
   position: absolute;
   top: 0;
-  left: 0;
+  right: 0;
   width: 8px;
   height: 8px;
   margin-top: -4px;
@@ -489,15 +489,15 @@ onBeforeUnmount(() => {
 .pl__index-item { --near: 0; }
 .pl__index-item .pl__index-btn {
   opacity: calc(.4 + .6 * var(--near));
-  /* todos do mesmo tamanho; o do card no meio da tela cresce um pouco (a partir da esquerda) */
+  /* todos do mesmo tamanho; o do card no meio da tela cresce um pouco (a partir da direita) */
   transform: scale(calc(1 + .22 * var(--near)));
-  transform-origin: left center;
+  transform-origin: right center;
 }
 .pl__index-btn {
   display: inline-flex;
   align-items: baseline;
   gap: 10px;
-  font-size: 18px;
+  font-size: 16px;
   line-height: 32px; /* mesma altura da linha do título (selo de 32px) */
   will-change: transform;
   color: var(--color-on-light-secondary);
@@ -536,10 +536,7 @@ onBeforeUnmount(() => {
     position: sticky;
     top: var(--rail-top);
     margin-top: calc(clamp(64px, 18vh, 200px) + 44px); /* 44px = altura do rótulo { Projetos } */
-    /* bloco encostado à direita da coluna, conteúdo alinhado à esquerda */
-    width: max-content;
-    margin-left: auto;
-    text-align: left;
+    text-align: right;
   }
   .pl-meta { display: none; }
 }
