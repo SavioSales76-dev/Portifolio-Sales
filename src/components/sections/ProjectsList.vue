@@ -89,7 +89,10 @@ function updateIndex(p) {
   const y = centerOf(lis[lo]) + (centerOf(lis[hi]) - centerOf(lis[lo])) * t
   gsap.set(marker.value, { y })
   lis.forEach((li, k) => {
-    const near = 1 - Math.min(Math.abs(p - k), 1)
+    // só cresce na metade do caminho mais perto do card: entre dois projetos os dois ficam
+    // no tamanho base, e nunca há mais de um nome maior que os outros
+    const t = 1 - Math.min(Math.abs(p - k) * 2, 1)
+    const near = t * t * (3 - 2 * t) // smoothstep: cresce suave e assenta no tamanho cheio
     li.style.setProperty('--near', near.toFixed(3))
   })
 }
@@ -487,7 +490,7 @@ onBeforeUnmount(() => {
 .pl__index-item .pl__index-btn {
   opacity: calc(.4 + .6 * var(--near));
   /* todos do mesmo tamanho; o do card no meio da tela cresce um pouco (a partir da direita) */
-  transform: scale(calc(1 + .14 * var(--near)));
+  transform: scale(calc(1 + .22 * var(--near)));
   transform-origin: right center;
 }
 .pl__index-btn {
