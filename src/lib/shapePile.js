@@ -70,7 +70,7 @@ export function createShapePile({ stage, items, colliders, floorY }) {
       calls.push(gsap.delayedCall(it.delay, () => {
         it.added = true
         Composite.add(engine.world, bodies[i])
-        it.el.style.visibility = 'visible'
+        it.el.style.visibility = 'inherit' // herda o hidden do footer quando ele sai da tela
       }))
     })
   }

@@ -125,7 +125,7 @@ function placeStatic() {
     const p = PILE[i]
     const s = p.size * scale
     el.style.width = el.style.height = `${s}px`
-    el.style.visibility = 'visible'
+    el.style.visibility = 'inherit' // herda o hidden do footer quando ele sai da tela
     el.style.transform = `translate(${(p.x / 1440) * W - s / 2}px, ${(p.y / 900) * H - s / 2}px) rotate(${p.rot}deg)`
   })
 }
