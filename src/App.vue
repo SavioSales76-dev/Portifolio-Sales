@@ -3,7 +3,9 @@ import SiteHeader from '@/components/layout/SiteHeader.vue'
 import HeroSection from '@/components/sections/HeroSection.vue'
 import AboutSection from '@/components/sections/AboutSection.vue'
 import ProcessSection from '@/components/sections/ProcessSection.vue'
-import ProjectsSection from '@/components/sections/ProjectsSection.vue'
+// Branch feat/projetos-lista-webgl: lista vertical em WebGL no lugar do carrossel (ProjectsSection
+// continua no projeto para comparação — basta trocar o componente abaixo).
+import ProjectsList from '@/components/sections/ProjectsList.vue'
 import ShapeTrail from '@/components/ui/ShapeTrail.vue'
 </script>
 
@@ -22,7 +24,7 @@ import ShapeTrail from '@/components/ui/ShapeTrail.vue'
     <main>
       <AboutSection />
       <ProcessSection />
-      <ProjectsSection />
+      <ProjectsList />
     </main>
     <ShapeTrail />
   </div>

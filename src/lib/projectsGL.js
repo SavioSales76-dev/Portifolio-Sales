@@ -1,0 +1,231 @@
+// Renderer WebGL da lista de projetos (OGL).
+// Cada imagem é um plano 3D desenhado num <canvas> fixo, sincronizado a cada quadro com a
+// posição do <figure> correspondente no DOM (o DOM continua mandando no layout, no SEO e na
+// acessibilidade; o WebGL só desenha). O shader deforma as imagens conforme a velocidade do
+// scroll: estica na horizontal (mais nas bordas da tela), o miolo "fica para trás" como um pano,
+// a lista ganha profundidade em curva e cada imagem é levemente abaulada (CRT).
+import { Renderer, Camera, Transform, Plane, Program, Mesh, Texture } from 'ogl'
+
+const vertex = /* glsl */ `
+  attribute vec3 position;
+  attribute vec2 uv;
+
+  uniform mat4 modelMatrix;
+  uniform mat4 viewMatrix;
+  uniform mat4 projectionMatrix;
+  uniform vec2 uViewport;
+  uniform float uVelocity;   // velocidade normalizada do scroll (−1.5 … 1.5)
+  uniform float uProgress;   // entrada: 0 → 1
+  uniform float uStretch;    // quanto estica na horizontal por unidade de velocidade
+  uniform float uDrag;       // quanto o miolo fica para trás (px por unidade de velocidade)
+  uniform float uCurve;      // profundidade da curva da lista (px na borda da tela)
+  uniform float uCrt;        // abaulado de cada imagem (px)
+
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    vec3 pos = position;
+
+    // distância vertical do centro da tela: 0 no meio, ±1 nas bordas
+    vec4 center = modelMatrix * vec4(0.0, pos.y, 0.0, 1.0);
+    float d = clamp(center.y / (uViewport.y * 0.5), -1.6, 1.6);
+
+    // 1) estica na horizontal com a velocidade, mais longe do centro
+    pos.x *= 1.0 + uStretch * abs(uVelocity) * d * d;
+
+    vec4 world = modelMatrix * vec4(pos, 1.0);
+
+    // 2) o miolo da imagem fica para trás na direção do scroll (curva de pano)
+    world.y += uVelocity * uDrag * sin(uv.x * 3.14159265);
+
+    // 3) lista em curva: longe do centro da tela, a imagem afunda
+    world.z -= d * d * uCurve;
+
+    // 4) abaulado leve de cada imagem (CRT)
+    vec2 c = uv * 2.0 - 1.0;
+    world.z -= dot(c, c) * uCrt;
+
+    // entrada: sobe de baixo
+    world.y -= (1.0 - uProgress) * uViewport.y * 0.18;
+
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`
+
+const fragment = /* glsl */ `
+  precision highp float;
+
+  uniform sampler2D tMap;
+  uniform vec2 uImageSize;
+  uniform vec2 uPlaneSize;
+  uniform float uHover;
+  uniform float uRadius;
+  uniform float uVelocity;
+  uniform float uProgress;
+
+  varying vec2 vUv;
+
+  float roundedBox(vec2 p, vec2 b, float r) {
+    vec2 q = abs(p) - b + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+  }
+
+  void main() {
+    // object-fit: cover
+    float planeRatio = uPlaneSize.x / uPlaneSize.y;
+    float imageRatio = uImageSize.x / uImageSize.y;
+    vec2 scale = planeRatio > imageRatio
+      ? vec2(1.0, imageRatio / planeRatio)
+      : vec2(planeRatio / imageRatio, 1.0);
+    vec2 uv = (vUv - 0.5) * scale + 0.5;
+
+    // hover: zoom suave por dentro do recorte
+    uv = (uv - 0.5) / (1.0 + 0.06 * uHover) + 0.5;
+
+    // separação de cor leve, proporcional à velocidade
+    float s = uVelocity * 0.006;
+    vec3 col = vec3(
+      texture2D(tMap, uv + vec2(0.0, s)).r,
+      texture2D(tMap, uv).g,
+      texture2D(tMap, uv - vec2(0.0, s)).b
+    );
+
+    // cantos arredondados (em px)
+    vec2 p = (vUv - 0.5) * uPlaneSize;
+    float dist = roundedBox(p, uPlaneSize * 0.5, uRadius);
+    float alpha = 1.0 - smoothstep(-1.0, 0.5, dist);
+
+    // entrada: revela de baixo para cima
+    alpha *= smoothstep(1.0 - uProgress - 0.08, 1.0 - uProgress, vUv.y);
+
+    gl_FragColor = vec4(col * alpha, alpha);
+  }
+`
+
+// Desenha um card "logo" (fundo da marca + logo centralizado) num canvas 2D → textura.
+async function logoCanvas({ background, logo, logoWidth = 0.615 }, w = 1540, h = 1000) {
+  const img = new Image()
+  img.src = logo
+  await img.decode()
+  const cv = document.createElement('canvas')
+  cv.width = w
+  cv.height = h
+  const ctx = cv.getContext('2d')
+  ctx.fillStyle = background
+  ctx.fillRect(0, 0, w, h)
+  const lw = w * logoWidth
+  const lh = lw * (img.naturalHeight / img.naturalWidth || 0.2)
+  ctx.drawImage(img, (w - lw) / 2, (h - lh) / 2, lw, lh)
+  return cv
+}
+
+async function loadImage(src) {
+  const img = new Image()
+  img.src = src
+  await img.decode()
+  return img
+}
+
+export function supportsWebGL() {
+  try {
+    const c = document.createElement('canvas')
+    return !!(c.getContext('webgl2') || c.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
+
+export class ProjectsGL {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {{ el: HTMLElement, media: object }[]} items  el = <figure> que define posição e tamanho
+   * @param {object} opts  { radius, stretch, drag, curve, crt }
+   */
+  constructor(canvas, items, opts = {}) {
+    // Em repouso só a curva e o CRT agem (sutis); estica e arrasto dependem da velocidade.
+    this.opts = { radius: 20, stretch: 0.32, drag: 42, curve: 70, crt: 10, ...opts }
+    this.renderer = new Renderer({
+      canvas,
+      dpr: Math.min(window.devicePixelRatio || 1, 1.75),
+      alpha: true,
+      antialias: true,
+      premultipliedAlpha: true,
+    })
+    this.gl = this.renderer.gl
+    this.gl.clearColor(0, 0, 0, 0)
+    this.camera = new Camera(this.gl, { fov: 45, near: 1, far: 10000 })
+    this.scene = new Transform()
+    this.geometry = new Plane(this.gl, { widthSegments: 32, heightSegments: 32 })
+    this.velocity = 0
+    this.items = items.map((item) => this.createItem(item))
+    this.ready = Promise.all(this.items.map((i) => i.loaded))
+    this.resize()
+  }
+
+  createItem({ el, media }) {
+    const texture = new Texture(this.gl, { generateMipmaps: false })
+    const program = new Program(this.gl, {
+      vertex,
+      fragment,
+      transparent: true,
+      depthTest: false,
+      uniforms: {
+        tMap: { value: texture },
+        uImageSize: { value: [16, 9] },
+        uPlaneSize: { value: [1, 1] },
+        uViewport: { value: [1, 1] },
+        uVelocity: { value: 0 },
+        uProgress: { value: 0 },
+        uHover: { value: 0 },
+        uRadius: { value: this.opts.radius },
+        uStretch: { value: this.opts.stretch },
+        uDrag: { value: this.opts.drag },
+        uCurve: { value: this.opts.curve },
+        uCrt: { value: this.opts.crt },
+      },
+    })
+    const mesh = new Mesh(this.gl, { geometry: this.geometry, program })
+    mesh.setParent(this.scene)
+
+    const loaded = (media.type === 'logo' ? logoCanvas(media) : loadImage(media.src)).then((src) => {
+      texture.image = src
+      program.uniforms.uImageSize.value = [src.width || src.naturalWidth, src.height || src.naturalHeight]
+    })
+    return { el, mesh, program, uniforms: program.uniforms, loaded }
+  }
+
+  resize() {
+    this.width = window.innerWidth
+    this.height = window.innerHeight
+    this.renderer.setSize(this.width, this.height)
+    this.camera.perspective({ aspect: this.width / this.height })
+    // 1 unidade = 1px no plano z = 0
+    const fov = (this.camera.fov * Math.PI) / 180
+    this.camera.position.z = this.height / 2 / Math.tan(fov / 2)
+    this.items.forEach((i) => { i.uniforms.uViewport.value = [this.width, this.height] })
+  }
+
+  // velocity: px/quadro vindos do Lenis (ou do delta do scroll)
+  render(velocity = 0) {
+    const target = Math.max(-1.5, Math.min(1.5, velocity / 40))
+    this.velocity += (target - this.velocity) * 0.12
+    for (const item of this.items) {
+      const r = item.el.getBoundingClientRect()
+      item.mesh.scale.set(r.width, r.height, 1)
+      item.mesh.position.set(
+        r.left + r.width / 2 - this.width / 2,
+        -(r.top + r.height / 2 - this.height / 2),
+        0,
+      )
+      item.uniforms.uPlaneSize.value = [r.width, r.height]
+      item.uniforms.uVelocity.value = this.velocity
+    }
+    this.renderer.render({ scene: this.scene, camera: this.camera })
+  }
+
+  destroy() {
+    this.items.forEach((i) => i.mesh.setParent(null))
+    this.gl.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+}
