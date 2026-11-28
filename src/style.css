@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+/* Tokens "Sales DS" (ver CONTEXTO.md §3). Cada token vira utilitário do Tailwind:
+   --color-coral → bg-coral / text-coral, --radius-photo → rounded-photo, etc. */
+@theme {
+  /* Cores */
+  --color-base: #0e100f;
+  --color-raised: #191919;
+  --color-cream: #fffce1;
+  --color-secondary: #bbbaa6;
+  --color-muted: #7c7c6f;
+  --color-hairline: #42433d;
+  --color-on-accent: #0e100f;
+  --color-on-light-secondary: #42433d;
+  --color-coral: #ff5a36;
+  --color-pink: #fec5fb;
+  --color-pink-text: #f7a3f2;
+  --color-lilac: #9d95ff;
+  --color-lime: #abff84;
+
+  /* Tipografia */
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+
+  /* Raios */
+  --radius-pill: 100px;
+  --radius-card: 24px;
+  --radius-inner: 16px;
+  --radius-photo-card: 32px;
+  --radius-photo: 20px;
+  --radius-contact-card: 32px;
+  --radius-contact-button: 16px;
+  --radius-min: 4px;
+
+  /* Breakpoints (herdados do GSAP) — 1240 troca para o layout desktop */
+  --breakpoint-xs: 375px;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-desk: 1240px;
+  --breakpoint-xl: 1920px;
+
+  /* Easings */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out-quart: cubic-bezier(.645, .045, .355, 1);
+  --ease-out-quart: cubic-bezier(.175, .79, .38, .905);
+}
+
+:root {
+  --space-xs: 8px;
+  --space-s: 16px;
+  --space-m: 24px;
+  --space-l: 48px;
+  --space-xl: 64px;
+  --space-card-padding: 8px;
+  --gutter: clamp(16px, 6.67vw, 96px);
+  --stroke-button: 2px;
+
+  --gradient-main: linear-gradient(90deg, var(--color-coral), var(--color-pink));
+  --gradient-text: linear-gradient(90deg, var(--color-coral), var(--color-pink-text));
+  --gradient-lilac: linear-gradient(90deg, var(--color-lilac), var(--color-pink));
+  --gradient-resilience: linear-gradient(135deg, #1d2bd8, #7f95ff);
+  --gradient-lutra: linear-gradient(135deg, #0f6e6e, #f28c38);
+}
+
+/* Cantos concêntricos: raio interno = max(4px, raio externo − distância até a borda).
+   Use .concentric no pai (definindo --r e --p) e .concentric-inner no filho. */
+@utility concentric {
+  border-radius: var(--r);
+  padding: var(--p);
+}
+@utility concentric-inner {
+  border-radius: max(var(--radius-min), calc(var(--r) - var(--p)));
+}
+
+@utility text-gradient {
+  background-image: var(--gradient-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@layer base {
+  html {
+    background: var(--color-base);
+    color: var(--color-cream);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-coral);
+    color: var(--color-on-accent);
+  }
+}
+
+/* SplitText com tag "span": letras/palavras precisam ser inline-block para aceitar transform */
+.split-char,
+.split-word {
+  display: inline-block;
+  will-change: transform;
+}
+/* Linhas e suas máscaras (mask: "lines" gera .split-line-mask) precisam ser block para o clip funcionar */
+.split-line,
+.split-line-mask {
+  display: block;
+}
+/* Folga na máscara para não cortar acentos e descendentes */
+.split-line-mask {
+  padding: .12em 0 .16em;
+  margin: -.12em 0 -.16em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
