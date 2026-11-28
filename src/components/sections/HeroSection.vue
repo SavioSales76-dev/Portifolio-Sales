@@ -53,6 +53,15 @@ function buildIntro() {
   return tl
 }
 
+// Parallax na saída: o título desce mais devagar que a página e apaga; tagline e CTA vão num
+// ritmo um pouco diferente, o que separa as camadas. Anima os contêineres (não as letras da entrada).
+function parallax() {
+  const st = { trigger: root.value, start: 'top top', end: 'bottom top', scrub: true }
+  gsap.timeline({ scrollTrigger: st, defaults: { ease: 'none' } })
+    .to('.hero-title', { yPercent: 45, opacity: 0.15 }, 0)
+    .to('[data-anim="parallax-sub"]', { yPercent: 70, opacity: 0 }, 0)
+}
+
 // Refaz a entrada (usado pelo "Topo ↑" do footer).
 function replay() {
   if (reduceMotion || !intro) return
@@ -75,6 +84,7 @@ onMounted(async () => {
   await document.fonts.ready
   ctx = gsap.context(() => {
     intro = buildIntro()
+    parallax()
   }, root.value)
   ready.value = true
 })
@@ -103,7 +113,7 @@ defineExpose({ replay })
       </span>
     </h1>
 
-    <div class="relative z-10 flex max-w-full flex-col items-center gap-(--hero-row-gap)">
+    <div data-anim="parallax-sub" class="relative z-10 flex max-w-full flex-col items-center gap-(--hero-row-gap)">
       <p class="flex max-w-full items-center gap-3 text-left sm:gap-4">
         <span data-anim="brace-l" class="hero-brace" aria-hidden="true">{</span>
         <span class="sr-only">{{ TAGLINE }}</span>

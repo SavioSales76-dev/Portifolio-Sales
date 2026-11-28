@@ -54,6 +54,19 @@ function intro() {
     .from('[data-anim="ct-pill"]', { y: -12, opacity: 0, duration: 0.8 }, 0.2)
     .from('.ct-row__line', { scaleX: 0, duration: 0.9, ease: 'power3.inOut', stagger: 0.1 }, 0.35)
     .from('.ct-row__content', { yPercent: 60, opacity: 0, duration: 0.9, stagger: 0.1 }, 0.45)
+
+  // Parallax: o título chega com um leve atraso em relação à página e a flor gira com o scroll
+  // (no <svg> dentro dela, para não brigar com a entrada elástica do contêiner)
+  gsap.fromTo('.ct-title', { y: 90 }, {
+    y: 0,
+    ease: 'none',
+    scrollTrigger: { trigger: root.value, start: 'top bottom', end: 'top top', scrub: true },
+  })
+  gsap.fromTo('[data-anim="ct-flower"] svg', { rotate: -60 }, {
+    rotate: 120,
+    ease: 'none',
+    scrollTrigger: { trigger: root.value, start: 'top bottom', end: 'bottom top', scrub: true },
+  })
 }
 
 onMounted(async () => {
