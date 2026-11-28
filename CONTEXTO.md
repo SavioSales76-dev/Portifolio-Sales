@@ -196,6 +196,12 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 - Altura: mantida no tamanho original (~1108px no 1440); não precisa caber em 100vh. Sugestão: começar a cortina só depois dos cards aparecerem.
 
 ### 5.7 Footer revelado (fundo creme)
+> **Implementado em 2026-11-28** em `src/components/layout/SiteFooter.vue` (física em `src/lib/shapePile.js`, Matter.js 0.20). Diferenças do texto abaixo:
+> - Wordmark **"Sávio Sales" com "o" normal** (mesma decisão do logo: sem o alvo no lugar do "o").
+> - Cortina: o footer é `position: fixed` com `z-index: -1` dentro do contexto isolado do App (`isolate` no div raiz) + um espaço de 100svh no fluxo (`pointer-events: none`, para o mouse chegar ao footer). Ele só fica visível enquanto esse espaço está na tela.
+> - Pilha: 10 shapes (6 no mobile) nas posições do Figma, caem quando ~60% do footer está à vista; as letras são colisores medidos pelas métricas da fonte. Com reduced motion os shapes ficam parados nas posições do Figma.
+> - O rastro de shapes do cursor não aparece sobre o footer (`data-no-trail`).
+
 - **Cortina**: footer `position: fixed; inset: 0; z-index` abaixo do conteúdo, com um spacer de 100vh depois do Contato (ou sticky bottom). Ao sair, o Contato anima `scale 1 → .94` e cantos de baixo `40 → 80px` (scrub). Conteúdo do footer com parallax `yPercent -18 → 0`, opacidade .4 → 1.
 - Topo: "Obrigado por rolar até aqui. Bora fazer o próximo?" · colunas **Navegação** (Home, Sobre, Projetos, Contato) e **Contato** (E-mail ↗, WhatsApp ↗, Instagram ↗) · botão stroke "Topo ↑" (ScrollTo até a hero, que refaz a entrada).
 - Base: wordmark gigante **"Sávi◎ Sales"** ocupando a largura (alvo no lugar do "o"); letras sobem quando ~60% do footer está visível; alvo entra girando.

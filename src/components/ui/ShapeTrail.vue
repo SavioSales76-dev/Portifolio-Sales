@@ -65,6 +65,8 @@ function spawn(x, y, vx, vy) {
 
 // Menu aberto trava o scroll da página (overflow hidden): sem rastro nesse estado.
 const pageLocked = () => document.documentElement.style.overflow === 'hidden'
+// Áreas marcadas com data-no-trail (ex.: o footer, que tem a própria pilha de shapes): sem rastro.
+const noTrailAt = (x, y) => !!document.elementFromPoint(x, y)?.closest('[data-no-trail]')
 
 function move(x, y) {
   if (!last) {
@@ -78,7 +80,7 @@ function move(x, y) {
   travelled += Math.hypot(vx, vy)
   if (travelled >= STEP) {
     travelled = 0
-    spawn(x, y, vx, vy)
+    if (!noTrailAt(x, y)) spawn(x, y, vx, vy)
   }
 }
 

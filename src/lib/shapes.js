@@ -16,4 +16,5 @@ export const SHAPE_GRADIENTS = {
   lutra: ['#0f6e6e', '#f28c38'],
   rastro: ['#e0ff1d', '#8fb300'],
   pressets: ['#fe6601', '#f6f4ed'],
+  ink: ['#0e100f', '#42433d'],
 }

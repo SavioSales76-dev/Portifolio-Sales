@@ -128,7 +128,7 @@ onBeforeUnmount(() => {
 .ct {
   background: var(--color-base);
   color: var(--color-cream);
-  border-radius: 0 0 40px 40px;
+  border-radius: 0 0 var(--ct-r, 40px) var(--ct-r, 40px); /* --ct-r cresce quando o footer aparece */
   box-shadow: 0 24px 60px rgb(0 0 0 / .35);
 }
 

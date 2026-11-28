@@ -8,6 +8,7 @@ import ProcessSection from '@/components/sections/ProcessSection.vue'
 import ProjectsList from '@/components/sections/ProjectsList.vue'
 import ContactSection from '@/components/sections/ContactSection.vue'
 import ShapeTrail from '@/components/ui/ShapeTrail.vue'
+import SiteFooter from '@/components/layout/SiteFooter.vue'
 </script>
 
 <template>
@@ -17,7 +18,8 @@ import ShapeTrail from '@/components/ui/ShapeTrail.vue'
     - o CONTEÚDO de cada seção fica em "relative z-10" → passa por cima do rastro.
     Não dar position/z-index ao <main> nem às <section> com fundo, senão o rastro some atrás delas.
   -->
-  <div class="bg-base text-cream">
+  <!-- isolate: o footer fixo (z-index −1) fica atrás das seções, mas acima do fundo deste div -->
+  <div class="isolate bg-base text-cream">
     <div id="home" data-header-tone="dark" class="flex min-h-svh flex-col">
       <SiteHeader />
       <HeroSection />
@@ -28,6 +30,7 @@ import ShapeTrail from '@/components/ui/ShapeTrail.vue'
       <ProjectsList />
       <ContactSection />
     </main>
+    <SiteFooter />
     <ShapeTrail />
   </div>
 </template>
