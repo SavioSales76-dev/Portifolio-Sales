@@ -13,7 +13,8 @@
  *   size          'sm' (13px) | 'md' (18px, padrão) | 'lg' (22px, CTA da hero)
  *   tone          'light' = sobre fundo escuro (padrão) | 'dark' = sobre fundo creme
  *   label         texto do botão (ou use o slot padrão)
- *   icon          'arrow-right' | 'arrow-left' | 'arrow-down' | 'arrow-up' | 'arrow-up-right' | null
+ *   icon          ícone animado do lucide-animated (ver Icon.vue): 'arrow-right' | 'arrow-left' |
+ *                 'arrow-down' | 'arrow-up' | 'arrow-up-right' | 'copy' | 'check' | null — anima no hover do botão
  *   iconPosition  'end' (padrão) | 'start'
  *   iconOnly      só o ícone (exige ariaLabel); forma definida por `shape`
  *   shape         'pill' (padrão) | 'circle' | 'square'
@@ -52,19 +53,6 @@ const props = defineProps({
 const el = ref(null)
 const isLink = computed(() => !!props.href)
 
-// Direção do "empurrão" do ícone no hover: segue para onde a seta aponta.
-const NUDGE = {
-  'arrow-right': ['3px', '0px'],
-  'arrow-down': ['0px', '3px'],
-  'arrow-left': ['-3px', '0px'],
-  'arrow-up': ['0px', '-3px'],
-  'arrow-up-right': ['2px', '-2px'],
-}
-const nudge = computed(() => {
-  const [x, y] = NUDGE[props.icon] ?? ['0px', '0px']
-  return { '--btn-nudge-x': x, '--btn-nudge-y': y }
-})
-
 const attrs = computed(() => {
   if (isLink.value) {
     return {
@@ -99,7 +87,6 @@ defineExpose({ el, focus: () => el.value?.focus() })
       `btn--${iconOnly ? shape === 'pill' ? 'circle' : shape : shape}`,
       { 'btn--icon-only': iconOnly, 'btn--icon-start': iconPosition === 'start', 'btn--no-hover': hover === 'none', 'is-disabled': disabled },
     ]"
-    :style="nudge"
     :aria-label="ariaLabel || undefined"
   >
     <span v-if="!iconOnly" class="btn__label"><slot>{{ label }}</slot></span>
@@ -195,9 +182,6 @@ defineExpose({ el, focus: () => el.value?.focus() })
 @media (hover: hover) {
   .btn:not(.btn--no-hover):not(.is-disabled):hover::before { transform: translate(-50%, 50%) scale(1); }
   .btn:not(.btn--no-hover):not(.is-disabled):hover { color: var(--btn-fg-hover); }
-  .btn:not(.is-disabled):hover .btn__icon :deep(svg) {
-    transform: translate(var(--btn-nudge-x), var(--btn-nudge-y));
-  }
 }
 .btn:not(.btn--no-hover):focus-visible::before { transform: translate(-50%, 50%) scale(1); }
 .btn:not(.btn--no-hover):focus-visible { color: var(--btn-fg-hover); }

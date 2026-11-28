@@ -10,6 +10,7 @@ import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap'
 import { SHAPES } from '@/lib/shapes'
 import Shape from '@/components/ui/Shape.vue'
+import Icon from '@/components/ui/Icon.vue'
 
 const root = ref(null)
 const pin = ref(null)
@@ -253,9 +254,7 @@ onBeforeUnmount(() => {
             <span data-word="seta" class="hs-group">
               <!-- Etiqueta quadrada e reta com seta SVG centralizada (aponta para Projetos, abaixo) -->
               <span class="hs-tag hs-tag--pink hs__rail-seta">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M12 3.5v16M5 12.5l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <Icon name="arrow-down" trigger="self" />
               </span>
             </span>
           </span>

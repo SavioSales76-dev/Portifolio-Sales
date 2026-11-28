@@ -110,7 +110,13 @@ onBeforeUnmount(() => {
               <span class="ct-row__label">{{ ch.label }}</span>
               <span class="ct-row__value" aria-live="polite">{{ copied === ch.id ? 'Copiado!' : ch.value }}</span>
               <span class="ct-row__caption">{{ ch.type === 'copy' ? (copied === ch.id ? 'Na área de transferência' : ch.caption) : ch.caption }}</span>
-              <span class="ct-row__arrow" aria-hidden="true"><Icon name="arrow-up-right" /></span>
+              <span class="ct-row__arrow" aria-hidden="true">
+                <!-- E-mail: copiar → check desenhado quando copiado; links: seta ↗ -->
+                <Icon
+                  :name="ch.type === 'copy' ? (copied === ch.id ? 'check' : 'copy') : 'arrow-up-right'"
+                  :play-on-mount="copied === ch.id"
+                />
+              </span>
             </span>
           </component>
         </li>
@@ -242,13 +248,19 @@ onBeforeUnmount(() => {
   min-height: clamp(84px, 11.5svh, 104px);
   padding: 0 24px;
 }
-.ct-row__idx,
-.ct-row__caption {
+.ct-row__idx {
   font-family: var(--font-mono);
   font-weight: 500;
   font-size: 12px;
   letter-spacing: .04em;
-  text-transform: uppercase;
+  color: var(--color-muted);
+  transition: color .4s var(--ease-out);
+}
+/* Legenda do canal: texto normal, só a primeira letra maiúscula (como vem dos dados) */
+.ct-row__caption {
+  font-size: clamp(14px, 1.11vw, 16px);
+  line-height: 1.3;
+  letter-spacing: -0.005em;
   color: var(--color-muted);
   transition: color .4s var(--ease-out);
 }
@@ -276,7 +288,6 @@ onBeforeUnmount(() => {
 .ct-row__arrow :deep(svg) {
   width: 20px;
   height: 20px;
-  transition: transform .5s var(--ease-out);
 }
 
 @media (hover: hover) {
@@ -286,7 +297,6 @@ onBeforeUnmount(() => {
   .ct-row:hover .ct-row__caption,
   .ct-row:hover .ct-row__value { color: var(--color-on-accent); }
   .ct-row:hover .ct-row__arrow { background: var(--color-base); border-color: var(--color-base); color: var(--color-cream); }
-  .ct-row:hover .ct-row__arrow :deep(svg) { transform: rotate(45deg); } /* ↗ → → */
 }
 .ct-row:focus-visible { outline: 2px solid var(--color-coral); outline-offset: 4px; border-radius: 16px; }
 
