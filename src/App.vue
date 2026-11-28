@@ -17,7 +17,7 @@ import ShapeTrail from '@/components/ui/ShapeTrail.vue'
     Não dar position/z-index ao <main> nem às <section> com fundo, senão o rastro some atrás delas.
   -->
   <div class="bg-base text-cream">
-    <div id="home" class="flex min-h-svh flex-col">
+    <div id="home" data-header-tone="dark" class="flex min-h-svh flex-col">
       <SiteHeader />
       <HeroSection />
     </div>

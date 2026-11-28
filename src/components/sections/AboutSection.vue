@@ -98,7 +98,7 @@ onBeforeUnmount(() => ctx?.revert())
 </script>
 
 <template>
-  <section id="sobre" ref="root" class="sobre" :class="{ 'sobre--static': isStatic }" aria-labelledby="sobre-title">
+  <section id="sobre" ref="root" data-header-tone="light" class="sobre" :class="{ 'sobre--static': isStatic }" aria-labelledby="sobre-title">
     <div ref="pin" class="sobre__pin relative z-10">
       <h2 id="sobre-title" class="sobre__label"><SectionLabel label="Sobre" /></h2>
 

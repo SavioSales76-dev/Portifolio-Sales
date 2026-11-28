@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section id="projetos" ref="root" class="pl" :class="{ 'pl--gl': glActive }" aria-labelledby="pl-title">
+  <section id="projetos" ref="root" data-header-tone="light" class="pl" :class="{ 'pl--gl': glActive }" aria-labelledby="pl-title">
     <!-- WebGL: fixo na tela, abaixo do conteúdo (z-10) e acima do fundo das seções -->
     <canvas ref="canvas" class="pl__canvas" aria-hidden="true" />
 

@@ -197,7 +197,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section id="projetos" ref="root" class="pj" aria-labelledby="pj-title">
+  <section id="projetos" ref="root" data-header-tone="light" class="pj" aria-labelledby="pj-title">
     <div class="pj__inner relative z-10">
       <!-- Topo: { Projetos } + contador -->
       <div class="pj__head">

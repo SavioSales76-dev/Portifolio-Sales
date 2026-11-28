@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section id="processo" ref="root" class="hs" aria-labelledby="hs-title">
+  <section id="processo" ref="root" data-header-tone="dark" class="hs" aria-labelledby="hs-title">
     <h2 id="hs-title" class="sr-only">Da ideia ao projeto</h2>
 
     <div ref="pin" class="hs__pin relative z-10">
