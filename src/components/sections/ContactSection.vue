@@ -111,11 +111,8 @@ onBeforeUnmount(() => {
               <span class="ct-row__value" aria-live="polite">{{ copied === ch.id ? 'Copiado!' : ch.value }}</span>
               <span class="ct-row__caption">{{ ch.type === 'copy' ? (copied === ch.id ? 'Na área de transferência' : ch.caption) : ch.caption }}</span>
               <span class="ct-row__arrow" aria-hidden="true">
-                <!-- E-mail: copiar → check desenhado quando copiado; links: seta ↗ -->
-                <Icon
-                  :name="ch.type === 'copy' ? (copied === ch.id ? 'check' : 'copy') : 'arrow-up-right'"
-                  :play-on-mount="copied === ch.id"
-                />
+                <!-- Seta ↗ em todas as linhas; no e-mail o aviso de cópia fica no texto ("Copiado!") -->
+                <Icon name="arrow-up-right" />
               </span>
             </span>
           </component>
