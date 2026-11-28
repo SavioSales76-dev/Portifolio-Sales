@@ -4,8 +4,8 @@
 // as imagens empilhadas, índice fixo à direita. As imagens são desenhadas em WebGL (projectsGL.js)
 // sobre a posição dos <figure> do DOM e deformam com a velocidade do scroll.
 // Sem WebGL ou com movimento reduzido: as próprias imagens do DOM aparecem, sem deformação.
-import { onMounted, onBeforeUnmount, ref, computed } from 'vue'
-import { gsap, ScrollTrigger, MQ } from '@/lib/gsap'
+import { onMounted, onBeforeUnmount, ref, computed, nextTick } from 'vue'
+import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap'
 import { getLenis, scrollToTarget } from '@/lib/scroll'
 import { ProjectsGL, supportsWebGL } from '@/lib/projectsGL'
 import { PROJECTS } from '@/data/projects'
@@ -24,6 +24,9 @@ const titleInner = ref(null)
 const toolsInner = ref(null)
 const shapeEl = ref(null)
 const counterStrip = ref(null)
+const indexList = ref(null)
+const indexItems = ref([])
+const marker = ref(null)
 
 const glActive = ref(false)
 const active = ref(0)
@@ -36,48 +39,125 @@ let visible = false
 let io
 let lastY = window.scrollY
 let reduceMotion = false
-let detailsTl
 let ctx
 let entered = false
+let titleSplit = null
+let swapToken = 0
+let swapTweens = []
 
-// ---------- Loop: sincroniza o WebGL com o DOM e acompanha o projeto ativo ----------
+// ---------- Loop: sincroniza o WebGL com o DOM e acompanha o projeto do meio ----------
 function tick() {
   if (!visible) return
   const lenis = getLenis()
   const velocity = lenis ? lenis.velocity : window.scrollY - lastY
   lastY = window.scrollY
   gl?.render(velocity)
-  updateActive()
+  updateProgress()
 }
 
-// Ativo = imagem cujo centro está mais perto do centro da tela.
-function updateActive() {
+// Posição contínua na lista (0 … N−1): onde o meio da tela está entre os centros dos cards.
+// Ex.: 0.5 = exatamente entre o 1º e o 2º card. Ela move o marcador do índice e define o ativo.
+function listProgress() {
   const mid = window.innerHeight / 2
-  let best = 0
-  let bestDist = Infinity
-  figures.value.forEach((f, i) => {
+  const centers = figures.value.map((f) => {
     const r = f.getBoundingClientRect()
-    const d = Math.abs(r.top + r.height / 2 - mid)
-    if (d < bestDist) { bestDist = d; best = i }
+    return r.top + r.height / 2
   })
-  if (best !== active.value) setActive(best)
+  if (mid <= centers[0]) return 0
+  for (let i = 0; i < centers.length - 1; i++) {
+    if (mid <= centers[i + 1]) return i + (mid - centers[i]) / (centers[i + 1] - centers[i])
+  }
+  return centers.length - 1
 }
 
+function updateProgress() {
+  const p = listProgress()
+  updateIndex(p)
+  const i = Math.round(p)
+  if (i !== active.value) setActive(i)
+}
+
+// Índice: o marcador desliza entre os nomes acompanhando o scroll; cada nome acende conforme
+// a distância do card dele até o meio da tela.
+function updateIndex(p) {
+  const lis = indexItems.value
+  if (!lis.length || !marker.value) return
+  const lo = Math.floor(p)
+  const hi = Math.min(lo + 1, lis.length - 1)
+  const t = p - lo
+  const centerOf = (li) => li.offsetTop + li.offsetHeight / 2
+  const y = centerOf(lis[lo]) + (centerOf(lis[hi]) - centerOf(lis[lo])) * t
+  gsap.set(marker.value, { y })
+  lis.forEach((li, k) => {
+    const near = 1 - Math.min(Math.abs(p - k), 1)
+    li.style.setProperty('--near', near.toFixed(3))
+  })
+}
+
+// ---------- Troca do projeto ativo (nome, ferramentas, contador, shape) ----------
+// Segue a direção do scroll: descendo, o novo entra por baixo; subindo, por cima.
+// Trocas rápidas não se atropelam: a mais recente cancela a anterior (token).
 function setActive(i) {
+  const dir = i > active.value ? 1 : -1
   active.value = i
   if (reduceMotion) {
     shown.value = i
     gsap.set(counterStrip.value, { yPercent: (-100 * i) / N })
     return
   }
-  gsap.to(counterStrip.value, { yPercent: (-100 * i) / N, duration: 0.7, ease: 'power3.inOut', overwrite: true })
-  gsap.to(shapeEl.value, { rotate: '+=90', duration: 0.8, ease: 'back.out(1.6)', overwrite: 'auto' })
-  detailsTl?.kill()
-  const lines = [titleInner.value, toolsInner.value]
-  detailsTl = gsap.timeline()
-    .to(lines, { yPercent: -110, duration: 0.3, ease: 'power3.in', stagger: 0.04 })
-    .add(() => { shown.value = i })
-    .fromTo(lines, { yPercent: 110 }, { yPercent: 0, duration: 0.6, ease: 'power3.out', stagger: 0.05 }, '+=0.1')
+  gsap.to(counterStrip.value, { yPercent: (-100 * i) / N, duration: 0.9, ease: 'expo.out', overwrite: true })
+  gsap.to(shapeEl.value, { rotate: `+=${90 * dir}`, scale: 1, duration: 0.9, ease: 'back.out(1.8)', overwrite: 'auto' })
+  swapDetails(i, dir)
+}
+
+function splitTitle() {
+  titleSplit?.revert()
+  titleSplit = SplitText.create(titleInner.value, {
+    type: 'lines,words,chars', // com "words", a quebra de linha só acontece entre palavras
+    mask: 'lines',
+    tag: 'span',
+    linesClass: 'split-line',
+    wordsClass: 'split-word',
+    charsClass: 'split-char',
+  })
+  return titleSplit.chars
+}
+
+async function swapDetails(i, dir) {
+  const token = ++swapToken
+  swapTweens.forEach((t) => t.kill())
+  const chars = titleSplit?.chars?.length ? titleSplit.chars : splitTitle()
+
+  // Saída: as letras saem da linha na direção do scroll; as ferramentas somem deslizando.
+  const out = gsap.to(chars, {
+    yPercent: -110 * dir,
+    duration: 0.32,
+    ease: 'power3.in',
+    stagger: { each: 0.008, from: dir > 0 ? 'start' : 'end' },
+  })
+  const toolsOut = gsap.to(toolsInner.value, { y: -14 * dir, opacity: 0, duration: 0.28, ease: 'power2.in' })
+  swapTweens = [out, toolsOut]
+  await out.then()
+  if (token !== swapToken) return
+
+  // Desfaz a divisão ANTES de trocar o texto: se o SplitText dividir de novo um elemento ainda
+  // dividido, ele restaura o HTML original e apagaria o texto novo. O revert + troca acontecem
+  // no mesmo quadro (antes da pintura), então o título antigo não "pisca".
+  titleSplit?.revert()
+  titleSplit = null
+  shown.value = i
+  await nextTick()
+  if (token !== swapToken) return
+  const next = splitTitle()
+
+  const inT = gsap.fromTo(next, { yPercent: 110 * dir }, {
+    yPercent: 0,
+    duration: 0.7,
+    ease: 'expo.out',
+    stagger: { each: 0.012, from: dir > 0 ? 'start' : 'end' },
+  })
+  const toolsIn = gsap.fromTo(toolsInner.value, { y: 14 * dir, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out', delay: 0.12 })
+  swapTweens = [inT, toolsIn]
 }
 
 // ---------- Hover: zoom por dentro da imagem (WebGL) ----------
@@ -128,7 +208,7 @@ onMounted(async () => {
   io = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting
     if (canvas.value) canvas.value.style.visibility = visible ? 'visible' : 'hidden'
-    if (visible) { enter(); if (!gl) updateActive() }
+    if (visible) { enter(); if (!gl) updateProgress() }
   }, { rootMargin: '25% 0px' })
   io.observe(root.value)
 
@@ -141,7 +221,7 @@ onMounted(async () => {
           gsap.from(f, { y: 60, opacity: 0, duration: 1.2, ease: 'power4.out', scrollTrigger: { trigger: f, start: 'top 85%' } })
         })
       }
-      ScrollTrigger.create({ trigger: root.value, start: 'top bottom', end: 'bottom top', onUpdate: updateActive })
+      ScrollTrigger.create({ trigger: root.value, start: 'top bottom', end: 'bottom top', onUpdate: updateProgress })
     }, root.value)
   }
   window.addEventListener('resize', onResize)
@@ -152,7 +232,8 @@ onBeforeUnmount(() => {
   gsap.ticker.remove(tick)
   window.removeEventListener('resize', onResize)
   io?.disconnect()
-  detailsTl?.kill()
+  swapTweens.forEach((t) => t.kill())
+  titleSplit?.revert()
   ctx?.revert()
   gl?.destroy()
 })
@@ -181,9 +262,9 @@ onBeforeUnmount(() => {
             <span ref="shapeEl" class="pl__shape" aria-hidden="true">
               <Shape :name="current.shape" :gradient="current.gradient" />
             </span>
-            <span class="pl__mask"><span ref="titleInner" class="pl__title">{{ current.title }}</span></span>
+            <span class="pl__mask"><span ref="titleInner" v-text="current.title" class="pl__title" /></span>
           </div>
-          <span class="pl__mask"><span ref="toolsInner" class="pl__tools">{{ toolsLabel(current) }}</span></span>
+          <span class="pl__mask"><span ref="toolsInner" v-text="toolsLabel(current)" class="pl__tools" /></span>
           <AppButton
             class="pl__cta"
             tone="dark"
@@ -234,8 +315,9 @@ onBeforeUnmount(() => {
       <!-- Índice fixo à direita -->
       <nav class="pl__index" aria-label="Índice de projetos">
         <span class="pl__index-caption">Índice</span>
-        <ol>
-          <li v-for="(p, i) in PROJECTS" :key="p.id">
+        <ol ref="indexList" class="pl__index-list">
+          <li ref="marker" class="pl__index-marker" aria-hidden="true" role="presentation" />
+          <li v-for="(p, i) in PROJECTS" :key="p.id" ref="indexItems" class="pl__index-item">
             <button type="button" class="pl__index-btn" :class="{ 'is-active': active === i }" @click="goTo(i)">
               <span class="pl__index-num">{{ pad(i + 1) }}</span>
               {{ p.name }}
@@ -330,7 +412,32 @@ onBeforeUnmount(() => {
   letter-spacing: .04em;
   color: var(--color-on-light-secondary);
 }
-.pl__index ol { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.pl__index-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  padding-right: 22px; /* espaço do marcador */
+}
+/* Marcador que desliza entre os nomes acompanhando o scroll */
+.pl__index-marker {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--color-coral);
+  will-change: transform;
+}
+/* --near: 0 (longe) → 1 (o card deste nome está no meio da tela), atualizado a cada quadro */
+.pl__index-item { --near: 0; }
+.pl__index-item .pl__index-btn {
+  opacity: calc(.4 + .6 * var(--near));
+  transform: translateX(calc(-6px * var(--near)));
+}
 .pl__index-btn {
   display: inline-flex;
   align-items: baseline;
@@ -338,13 +445,12 @@ onBeforeUnmount(() => {
   font-size: 18px;
   line-height: 1.3;
   color: var(--color-on-light-secondary);
-  opacity: .55;
   cursor: pointer;
-  transition: opacity .4s var(--ease-out), color .4s var(--ease-out);
+  transition: color .4s var(--ease-out);
 }
 .pl__index-num { font-family: var(--font-mono); font-size: 11px; letter-spacing: .04em; }
-.pl__index-btn:hover,
-.pl__index-btn.is-active { opacity: 1; color: var(--color-on-accent); }
+.pl__index-btn:hover { opacity: 1 !important; }
+.pl__index-btn.is-active { color: var(--color-on-accent); }
 .pl__index-btn.is-active .pl__index-num { color: var(--color-coral); }
 .pl__index-btn:focus-visible { outline: 2px solid var(--color-coral); outline-offset: 4px; border-radius: 4px; }
 
@@ -366,7 +472,8 @@ onBeforeUnmount(() => {
   .pl__index {
     display: block;
     position: sticky;
-    top: 38vh;
+    top: 50vh;          /* alinhado ao meio da tela, onde fica o card atual */
+    transform: translateY(-50%);
     text-align: right;
   }
   .pl-meta { display: none; }
