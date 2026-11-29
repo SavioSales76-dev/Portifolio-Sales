@@ -5,14 +5,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomePage from '@/pages/HomePage.vue'
 import { PROJECTS } from '@/data/projects'
 import { getLenis } from '@/lib/scroll'
+import { saveHomeScroll } from '@/lib/navState'
 
-let homeScroll = null
-/** Posição da home guardada ao sair para um case (lida uma vez) */
-export function takeHomeScroll() {
-  const y = homeScroll
-  homeScroll = null
-  return y
-}
 
 const router = createRouter({
   history: createWebHistory(),
@@ -32,7 +26,7 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from) => {
-  if (from.name === 'home' && to.name !== 'home') homeScroll = window.scrollY
+  if (from.name === 'home' && to.name !== 'home') saveHomeScroll(window.scrollY)
 })
 router.afterEach((to, from) => {
   if (to.name === 'case' && from.name) {

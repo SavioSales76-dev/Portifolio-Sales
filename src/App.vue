@@ -30,8 +30,12 @@ function onLeave(_el, done) {
   gsap.fromTo(curtain.value, { scaleY: 0, transformOrigin: '50% 100%' }, { scaleY: 1, duration: 0.55, ease: 'power4.inOut', onComplete: done })
 }
 function onEnter(_el, done) {
-  ScrollTrigger.refresh()
-  if (isReduced || !navigated) return done()
+  // a cortina desce mesmo que o recálculo das posições falhe — nunca pode ficar presa na tela
+  try { ScrollTrigger.refresh() } catch (err) { if (import.meta.env.DEV) console.warn('[App] ScrollTrigger.refresh falhou', err) }
+  if (isReduced || !navigated) {
+    gsap.set(curtain.value, { scaleY: 0 })
+    return done()
+  }
   gsap.fromTo(curtain.value, { scaleY: 1, transformOrigin: '50% 0%' }, { scaleY: 0, duration: 0.7, ease: 'power4.inOut', delay: 0.05, onComplete: done })
 }
 

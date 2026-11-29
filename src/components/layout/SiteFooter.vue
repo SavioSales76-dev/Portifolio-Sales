@@ -9,6 +9,7 @@
  * Com ~60% do footer à vista, as letras do wordmark sobem e os shapes caem e se empilham sobre
  * elas (Matter.js, src/lib/shapePile.js); o cursor empurra os shapes sem precisar clicar.
  */
+import { useAlive } from '@/lib/alive'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap'
 import { scrollToTarget } from '@/lib/scroll'
@@ -133,9 +134,12 @@ function placeStatic() {
   })
 }
 
+const alive = useAlive()
 onMounted(async () => {
   await document.fonts.ready
+  if (!alive()) return
   await afterIntro(spacer.value) // divisão do wordmark e física depois da entrada da hero
+  if (!alive()) return
   const reduce = isReduced
   // divide antes de medir: separadas em letras, o kerning muda a largura
   split = SplitText.create(wordmark.value, { type: 'chars', tag: 'span', charsClass: 'split-char' })

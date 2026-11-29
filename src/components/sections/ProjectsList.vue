@@ -4,6 +4,7 @@
 // as imagens empilhadas, índice fixo à direita. As imagens são desenhadas em WebGL (projectsGL.js)
 // sobre a posição dos <figure> do DOM e deformam com a velocidade do scroll.
 // Sem WebGL ou com movimento reduzido: as próprias imagens do DOM aparecem, sem deformação.
+import { useAlive } from '@/lib/alive'
 import { onMounted, onBeforeUnmount, ref, computed, nextTick } from 'vue'
 import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap'
 import { getLenis, scrollToTarget } from '@/lib/scroll'
@@ -226,6 +227,7 @@ async function initGL() {
   try {
     gl = new ProjectsGL(canvas.value, PROJECTS.map((p, i) => ({ el: figures.value[i], media: p.media })))
     await gl.ready
+    if (!alive()) { gl.destroy(); gl = null; return } // saiu da página enquanto carregava
     glActive.value = true
     if (import.meta.env.DEV) window.__projectsGL = { gl, tick, setVisible: (v) => { visible = v } }
     gsap.ticker.add(tick)
@@ -266,6 +268,7 @@ function onResize() {
   gl?.resize()
 }
 
+const alive = useAlive()
 onMounted(async () => {
   reduceMotion = isReduced
   // Selos: só o do projeto ativo dentro da janela; os outros esperam abaixo dela.
@@ -280,7 +283,9 @@ onMounted(async () => {
 
   // WebGL (shaders + texturas) só depois da entrada da hero, para não travar a animação
   await afterIntro(root.value)
+  if (!alive()) return
   await initGL()
+  if (!alive()) return
   if (!gl) domFallback(true)
   window.addEventListener('resize', onResize)
   ScrollTrigger.refresh()
@@ -294,6 +299,8 @@ onBeforeUnmount(() => {
   swapTweens.forEach((t) => t.kill())
   titleSplit?.revert()
   ctx?.revert()
+  // descarte intencional: tira o aviso de 'contexto perdido' antes (senão vira o fallback do DOM)
+  canvas.value?.removeEventListener('webglcontextlost', onContextLost)
   gl?.destroy()
 })
 </script>

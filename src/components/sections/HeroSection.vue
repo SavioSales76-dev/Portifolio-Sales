@@ -2,6 +2,7 @@
 // Hero centralizada: headline em texto puro "Marcas e sites / que se movem.", tagline entre
 // chaves e CTA. Animação de entrada: letras sobem de dentro da linha (SplitText), chaves abrem
 // do centro, CTA sobe. Os shapes ficam por conta do rastro no scroll (ShapeTrail).
+import { useAlive } from '@/lib/alive'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { gsap, SplitText, MQ } from '@/lib/gsap'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -76,6 +77,7 @@ function goToProjects(e) {
   if (scrollToTarget('#projetos') || scrollToTarget('#sobre')) e.preventDefault()
 }
 
+const alive = useAlive()
 onMounted(async () => {
   reduceMotion = isReduced
   window.addEventListener('hero:replay', replay)
@@ -87,10 +89,12 @@ onMounted(async () => {
   // SplitText precisa das fontes carregadas para medir as letras certo.
   // (com teto de 1,5s: rede lenta não deixa a hero invisível)
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])
+  if (!alive()) return
   // As outras seções preparam textos e pins logo que a fonte chega (dezenas de ms de trabalho).
   // A entrada começa depois dessa rodada, com o main thread livre — senão os primeiros quadros
   // da subida das letras engasgam. Teto de 0,7s.
   await idle(700)
+  if (!alive()) return
   markIntroStart()
   ctx = gsap.context(() => {
     intro = buildIntro()

@@ -9,6 +9,7 @@
  * Demais casos: página normal que rola, com as imagens em grade (o conteúdo nunca depende da
  * animação para aparecer).
  */
+import { useAlive } from '@/lib/alive'
 import { computed, onMounted, onBeforeUnmount, ref, nextTick } from 'vue'
 import { gsap, SplitText } from '@/lib/gsap'
 import { isReduced } from '@/lib/motion'
@@ -118,6 +119,7 @@ async function startGL() {
       { horizontal: true, radius: 16, stretch: 0.22, drag: 36, curve: 90, crt: 8 },
     )
     await gl.ready
+    if (!alive()) { gl.destroy(); gl = null; return } // saiu da página enquanto carregava
   } catch (err) {
     if (import.meta.env.DEV) console.warn('[CasePage] WebGL indisponível, usando a grade de imagens.', err)
     gl?.destroy()
@@ -126,20 +128,24 @@ async function startGL() {
     return
   }
   root.value.classList.add('case--gl-ready')
-  canvas.value.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault()
-    stopGL()
-    glMode.value = false
-  }, { once: true })
+  canvas.value.addEventListener('webglcontextlost', onContextLost, { once: true })
   // entrada: as imagens sobem e se revelam uma a uma
   gl.items.forEach((it, i) => {
     gsap.fromTo(it.uniforms.uProgress, { value: 0 }, { value: 1, duration: 1.6, ease: 'expo.out', delay: 0.25 + 0.1 * i })
   })
 }
+// O navegador descartou o WebGL (falta de memória de vídeo): volta para a grade de imagens
+function onContextLost(e) {
+  e.preventDefault()
+  stopGL()
+  glMode.value = false
+}
 function stopGL() {
   gsap.ticker.remove(tick)
   window.removeEventListener('wheel', onWheel)
   window.removeEventListener('keydown', onKey)
+  // descarte intencional: tira o aviso de "contexto perdido" antes
+  canvas.value?.removeEventListener('webglcontextlost', onContextLost)
   gl?.destroy()
   gl = null
   root.value?.classList.remove('case--gl-ready')
@@ -171,6 +177,7 @@ function intro() {
 }
 
 let prevTitle = ''
+const alive = useAlive()
 onMounted(async () => {
   prevTitle = document.title
   document.title = `${project.value.name} — Sávio Sales`
@@ -178,8 +185,10 @@ onMounted(async () => {
   mqDesktop.addEventListener('change', setupMode)
   window.addEventListener('resize', onResize)
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])
+  if (!alive()) return
   intro()
   await setupMode()
+  if (!alive()) return
 })
 onBeforeUnmount(() => {
   document.title = prevTitle

@@ -3,6 +3,7 @@
 // do #hash). As seções ainda montam pins, textos e WebGL depois disso — e cada recálculo do
 // ScrollTrigger mexe na rolagem —, então o destino é reaplicado a cada recálculo por alguns
 // segundos, até a pessoa rolar por conta própria.
+import { useAlive } from '@/lib/alive'
 import { onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
@@ -15,7 +16,7 @@ import ContactSection from '@/components/sections/ContactSection.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import { ScrollTrigger } from '@/lib/gsap'
 import { getLenis } from '@/lib/scroll'
-import { takeHomeScroll } from '@/router'
+import { takeHomeScroll } from '@/lib/navState'
 
 const route = useRoute()
 let release = null
@@ -50,12 +51,14 @@ function settle(dest) {
   release = stop
 }
 
+const alive = useAlive()
 onMounted(async () => {
   const saved = takeHomeScroll()
   // voltando de um case: a posição exata de antes; senão, a seção do #hash
   const dest = saved ?? (route.hash || null)
   if (dest == null) return
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])
+  if (!alive()) return
   ScrollTrigger.refresh()
   settle(dest)
 })
@@ -69,6 +72,9 @@ onBeforeUnmount(() => release?.())
     - o CONTEÚDO de cada seção fica em "relative z-10" → passa por cima do rastro.
     Não dar position/z-index ao <main> nem às <section> com fundo, senão o rastro some atrás delas.
   -->
+  <!-- raiz única: a troca de página (Transition) só anima componentes com um elemento raiz.
+       Sem position/z-index, para não mudar as camadas do rastro nem do footer fixo. -->
+  <div class="home-page">
   <div id="home" data-header-tone="dark" class="flex min-h-svh flex-col">
     <SiteHeader />
     <HeroSection />
@@ -80,4 +86,5 @@ onBeforeUnmount(() => release?.())
     <ContactSection />
   </main>
   <SiteFooter />
+  </div>
 </template>

@@ -5,6 +5,7 @@
 // e sobe por dentro dela (translateY scrubado) junto com a revelação. Palavras em gradiente
 // têm o gradiente deslizando quando são reveladas. No fim, arcos S entram (rotate + elastic)
 // e a divisória desenha da esquerda para a direita; aí o pin é liberado.
+import { useAlive } from '@/lib/alive'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap'
 import Shape from '@/components/ui/Shape.vue'
@@ -86,12 +87,14 @@ function build() {
   })
 }
 
+const alive = useAlive()
 onMounted(async () => {
   if (isReduced) {
     isStatic.value = true
     return
   }
   await document.fonts.ready
+  if (!alive()) return
   ctx = gsap.context(build, root.value)
   ScrollTrigger.refresh()
 })

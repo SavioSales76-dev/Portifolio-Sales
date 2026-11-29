@@ -6,6 +6,7 @@
 // Mobile (<1240px) ou movimento reduzido: sem trilho — a abertura empilha e a frase vira
 // blocos verticais (como no gsap.com), com animações simples na entrada.
 // Tamanhos em em relativos ao corpo do trilho (128px no frame 1440×900).
+import { useAlive } from '@/lib/alive'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap'
 import { SHAPES } from '@/lib/shapes'
@@ -144,8 +145,10 @@ function opening() {
   gsap.to('[data-anim="hs-dot"]', { scale: 1.25, duration: .8, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1.2 })
 }
 
+const alive = useAlive()
 onMounted(async () => {
   await document.fonts.ready
+  if (!alive()) return
   ctx = gsap.context(() => {
     if (!isReduced) {
       splitRail()

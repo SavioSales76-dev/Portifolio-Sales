@@ -6,6 +6,7 @@
 // - E-mail: o clique copia o endereço e mostra "Copiado!" na própria linha.
 // - Entrada: título letra por letra, linhas sobem em sequência e a linha fina de cada uma se
 //   desenha da esquerda.
+import { useAlive } from '@/lib/alive'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { gsap, SplitText, MQ } from '@/lib/gsap'
 import { CHANNELS, CONTACT } from '@/data/site'
@@ -70,9 +71,11 @@ function intro() {
   })
 }
 
+const alive = useAlive()
 onMounted(async () => {
   if (isReduced) return
   await document.fonts.ready
+  if (!alive()) return
   ctx = gsap.context(intro, root.value)
 })
 onBeforeUnmount(() => {
