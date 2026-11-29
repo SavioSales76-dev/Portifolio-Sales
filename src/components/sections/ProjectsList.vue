@@ -212,14 +212,16 @@ function onCase(e, p) {
 }
 
 // ---------- Entrada: as imagens sobem e se revelam ----------
+// A seção pode entrar na tela ANTES de o WebGL ficar pronto (ex.: voltando de um case direto nos
+// projetos): aí a entrada fica marcada e roda quando o WebGL terminar de carregar (initGL).
+let revealed = false
 function enter() {
-  if (entered) return
   entered = true
-  if (gl) {
-    gl.items.forEach((it, i) => {
-      gsap.fromTo(it.uniforms.uProgress, { value: 0 }, { value: 1, duration: 1.6, ease: 'expo.out', delay: 0.12 * i })
-    })
-  }
+  if (!gl || revealed) return
+  revealed = true
+  gl.items.forEach((it, i) => {
+    gsap.fromTo(it.uniforms.uProgress, { value: 0 }, { value: 1, duration: 1.6, ease: 'expo.out', delay: 0.12 * i })
+  })
 }
 
 async function initGL() {
@@ -231,6 +233,7 @@ async function initGL() {
     glActive.value = true
     if (import.meta.env.DEV) window.__projectsGL = { gl, tick, setVisible: (v) => { visible = v } }
     gsap.ticker.add(tick)
+    if (entered) enter() // a seção já estava na tela enquanto o WebGL carregava
     // Celulares descartam o contexto do WebGL quando a GPU aperta: volta para as imagens do DOM
     canvas.value.addEventListener('webglcontextlost', onContextLost, { once: true })
   } catch (err) {
