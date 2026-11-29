@@ -19,6 +19,9 @@ gsap.registerPlugin(
   ScrollToPlugin,
 )
 
+// No celular, a barra de endereço que some/aparece não deve refazer todos os cálculos (engasgo)
+ScrollTrigger.config({ ignoreMobileResize: true })
+
 // Só em desenvolvimento: facilita inspecionar timelines pelo console.
 if (import.meta.env.DEV) window.gsap = gsap
 

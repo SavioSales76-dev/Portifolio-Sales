@@ -5,11 +5,12 @@
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import { gsap, ScrollTrigger, MQ } from './gsap'
+import { isReduced } from './motion'
 
 let lenis = null
 
 export function initScroll() {
-  if (lenis || window.matchMedia(MQ.reduceMotion).matches) return lenis
+  if (lenis || isReduced) return lenis
   lenis = new Lenis({
     // Peso: lerp baixo = o scroll "arrasta" mais e demora mais para assentar.
     lerp: 0.07,
@@ -37,7 +38,7 @@ export function lockScroll(locked) {
 export function scrollToTarget(target, { duration = 1.4, delay = 0 } = {}) {
   const el = typeof target === 'string' ? document.querySelector(target) : target
   if (!el) return false
-  const reduce = window.matchMedia(MQ.reduceMotion).matches
+  const reduce = isReduced
   if (lenis) {
     gsap.delayedCall(delay, () => lenis.scrollTo(el, {
       duration,

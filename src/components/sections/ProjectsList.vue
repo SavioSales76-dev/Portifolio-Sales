@@ -12,6 +12,7 @@ import { PROJECTS } from '@/data/projects'
 import SectionLabel from '@/components/ui/SectionLabel.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ProjectMark from '@/components/ui/ProjectMark.vue'
+import { isReduced } from '@/lib/motion'
 
 const N = PROJECTS.length
 const pad = (n) => String(n).padStart(2, '0')
@@ -224,6 +225,8 @@ async function initGL() {
     glActive.value = true
     if (import.meta.env.DEV) window.__projectsGL = { gl, tick, setVisible: (v) => { visible = v } }
     gsap.ticker.add(tick)
+    // Celulares descartam o contexto do WebGL quando a GPU aperta: volta para as imagens do DOM
+    canvas.value.addEventListener('webglcontextlost', onContextLost, { once: true })
   } catch (err) {
     if (import.meta.env.DEV) console.warn('[ProjectsList] WebGL indisponível, usando imagens do DOM.', err)
     gl?.destroy()
@@ -231,12 +234,36 @@ async function initGL() {
   }
 }
 
+function onContextLost(e) {
+  e.preventDefault()
+  if (import.meta.env.DEV) console.warn('[ProjectsList] contexto WebGL perdido, usando imagens do DOM.')
+  gsap.ticker.remove(tick)
+  gl = null
+  glActive.value = false
+  if (canvas.value) canvas.value.style.display = 'none'
+  domFallback(false)
+}
+
+// Sem WebGL: imagens do DOM (com fade de entrada quando `animate`) e o ativo acompanhado pelo scroll.
+function domFallback(animate) {
+  ctx?.revert()
+  ctx = gsap.context(() => {
+    if (animate && !reduceMotion) {
+      gsap.utils.toArray('.pl-media', root.value).forEach((f) => {
+        gsap.from(f, { y: 60, opacity: 0, duration: 1.2, ease: 'power4.out', scrollTrigger: { trigger: f, start: 'top 85%', once: true } })
+      })
+    }
+    ScrollTrigger.create({ trigger: root.value, start: 'top bottom', end: 'bottom top', onUpdate: updateProgress })
+  }, root.value)
+  updateProgress()
+}
+
 function onResize() {
   gl?.resize()
 }
 
 onMounted(async () => {
-  reduceMotion = window.matchMedia(MQ.reduceMotion).matches
+  reduceMotion = isReduced
   // Selos: só o do projeto ativo dentro da janela; os outros esperam abaixo dela.
   markEls.value.forEach((el) => gsap.set(el, { y: 0 }))
   renderMarks()
@@ -248,17 +275,7 @@ onMounted(async () => {
   io.observe(root.value)
 
   await initGL()
-  if (!gl) {
-    // Sem WebGL: as imagens do DOM entram com um fade simples e o ativo é acompanhado pelo scroll.
-    ctx = gsap.context(() => {
-      if (!reduceMotion) {
-        gsap.utils.toArray('.pl-media', root.value).forEach((f) => {
-          gsap.from(f, { y: 60, opacity: 0, duration: 1.2, ease: 'power4.out', scrollTrigger: { trigger: f, start: 'top 85%' } })
-        })
-      }
-      ScrollTrigger.create({ trigger: root.value, start: 'top bottom', end: 'bottom top', onUpdate: updateProgress })
-    }, root.value)
-  }
+  if (!gl) domFallback(true)
   window.addEventListener('resize', onResize)
   ScrollTrigger.refresh()
 })

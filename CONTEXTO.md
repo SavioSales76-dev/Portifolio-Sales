@@ -211,6 +211,8 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 ---
 
 ## 6. Stack sugerida
+- **Perfil de movimento** (`src/lib/motion.js`, em `<html data-motion>`): `full` (tudo), `lite` (aparelho com ≤4 núcleos ou ≤4 GB, ou economia de dados: sem rastro de shapes, sem desfoque no header, footer sem física e WebGL em 1x) e `reduce` (prefers-reduced-motion: sem animações e scroll nativo). Os componentes usam `isReduced`/`allowHeavy` daqui, não o media query direto. Forçar para testar: `?motion=lite|reduce|full`.
+- **Conteúdo nunca depende da animação para ficar visível**: entradas por scroll usam `once: true` (não somem ao voltar a rolagem), a hero espera as fontes no máximo 1,5s, e o WebGL dos projetos volta para as imagens do DOM se o contexto for perdido.
 - GSAP 3 (todos os plugins gratuitos): **ScrollTrigger, SplitText, Draggable, InertiaPlugin, MorphSVG, MotionPathPlugin, ScrollToPlugin**.
 - **Matter.js** para a física da pilha do footer.
 - **Lenis** (1.3.27, versão fixa) para o scroll suave e "pesado" — `src/lib/scroll.js`: `lerp 0.07`, roda no ticker do GSAP e atualiza o ScrollTrigger a cada passo. Use `scrollToTarget()` para rolar até seções e `lockScroll()` para travar (menu aberto). Desligado com `prefers-reduced-motion`.

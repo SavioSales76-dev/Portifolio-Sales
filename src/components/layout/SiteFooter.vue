@@ -13,10 +13,12 @@ import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap'
 import { scrollToTarget } from '@/lib/scroll'
 import { createShapePile } from '@/lib/shapePile'
+import { allowHeavy } from '@/lib/motion'
 import { CONTACT, NAV, whatsappUrl } from '@/data/site'
 import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
 import Shape from '@/components/ui/Shape.vue'
+import { isReduced } from '@/lib/motion'
 
 const CONTACT_LINKS = [
   { label: 'E-mail', href: `mailto:${CONTACT.email}` },
@@ -132,7 +134,7 @@ function placeStatic() {
 
 onMounted(async () => {
   await document.fonts.ready
-  const reduce = window.matchMedia(MQ.reduceMotion).matches
+  const reduce = isReduced
   // divide antes de medir: separadas em letras, o kerning muda a largura
   split = SplitText.create(wordmark.value, { type: 'chars', tag: 'span', charsClass: 'split-char' })
   fitWordmark()
@@ -148,10 +150,19 @@ onMounted(async () => {
     })
     if (reduce) return
 
+    // Contato encolhe numa camada própria (will-change só durante a cortina). O raio dos cantos
+    // repinta a seção inteira a cada quadro, então só cresce no perfil completo.
+    const contact = document.getElementById('contato')
     gsap.timeline({
-      scrollTrigger: { trigger: spacer.value, start: 'top bottom', end: 'bottom bottom', scrub: true },
+      scrollTrigger: {
+        trigger: spacer.value,
+        start: 'top bottom',
+        end: 'bottom bottom',
+        scrub: true,
+        onToggle: (s) => { contact.style.willChange = s.isActive ? 'transform' : '' },
+      },
     })
-      .fromTo('#contato', { scale: 1, '--ct-r': '40px' }, { scale: 0.94, '--ct-r': '80px', transformOrigin: '50% 100%', ease: 'none' }, 0)
+      .fromTo(contact, { scale: 1, ...(allowHeavy && { '--ct-r': '40px' }) }, { scale: 0.94, ...(allowHeavy && { '--ct-r': '80px' }), transformOrigin: '50% 100%', ease: 'none' }, 0)
       .fromTo(content.value, { yPercent: -18, opacity: 0.4 }, { yPercent: 0, opacity: 1, ease: 'none' }, 0)
 
     gsap.set(split.chars, { yPercent: 110 })
@@ -164,7 +175,9 @@ onMounted(async () => {
 
   mm = gsap.matchMedia()
   mm.add({ mobile: '(max-width: 767px)', desktop: '(min-width: 768px)' }, (c) => {
-    buildPile(c.conditions.mobile)
+    // perfil leve: sem física — os shapes ficam parados nas posições do Figma
+    if (allowHeavy) buildPile(c.conditions.mobile)
+    else placeStatic()
     const st = ScrollTrigger.create({
       trigger: spacer.value,
       start: 'top 40%', // ~60% do footer à vista

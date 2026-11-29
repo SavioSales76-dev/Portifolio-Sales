@@ -11,6 +11,7 @@ import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap'
 import { SHAPES } from '@/lib/shapes'
 import Shape from '@/components/ui/Shape.vue'
 import Icon from '@/components/ui/Icon.vue'
+import { isReduced } from '@/lib/motion'
 
 const root = ref(null)
 const pin = ref(null)
@@ -26,8 +27,8 @@ function decorate(ca) {
   const fs = parseFloat(getComputedStyle(root.value.querySelector('.hs__rail')).fontSize)
   const em = (n) => n * fs
   const st = (trigger, start = 'left 80%') => ca
-    ? { trigger, containerAnimation: ca, start, toggleActions: 'play none none reverse' }
-    : { trigger, start: 'top 80%', toggleActions: 'play none none reverse' }
+    ? { trigger, containerAnimation: ca, start, once: true }
+    : { trigger, start: 'top 80%', once: true }
 
   // "ideia": a etiqueta gira de −20° a −6° com elastic; a flor brota do canto.
   gsap.timeline({ scrollTrigger: st('[data-word="ideia"]') })
@@ -67,10 +68,9 @@ function decorate(ca) {
     }, .1 + i * .12)
   })
 
-  // "projetos": o alvo pulsa; o gradiente brilha.
+  // "projetos": o alvo entra girando e depois pulsa.
   gsap.timeline({ scrollTrigger: st('[data-word="projetos"]') })
     .from('[data-word="projetos"] .hs-target', { scale: 0, rotate: -180, duration: 1, ease: 'back.out(2)' })
-    .fromTo('[data-word="projetos"] .hs-grad', { filter: 'drop-shadow(0 0 0 rgba(255,90,54,0))' }, { filter: 'drop-shadow(0 0 .18em rgba(255,90,54,.55))', duration: .6, yoyo: true, repeat: 1 }, 0)
   gsap.to('[data-word="projetos"] .hs-target', { scale: 1.12, duration: .9, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1 })
 
   // "↓": a etiqueta final entra e dá um empurrão para baixo (para onde a seta aponta);
@@ -133,7 +133,7 @@ function reveal(ca) {
 function opening() {
   gsap.timeline({
     defaults: { ease: 'power4.out' },
-    scrollTrigger: { trigger: '[data-anim="hs-opening"]', start: 'top 65%', toggleActions: 'play none none reverse' },
+    scrollTrigger: { trigger: '[data-anim="hs-opening"]', start: 'top 65%', once: true },
   })
     .from('[data-anim="hs-tag-1"]', { rotationX: -90, opacity: 0, duration: 1.1, ease: 'back.out(1.6)' })
     .from('[data-anim="hs-tag-2"]', { rotationX: -90, opacity: 0, duration: 1.1, ease: 'back.out(1.6)' }, .15)
@@ -147,14 +147,14 @@ function opening() {
 onMounted(async () => {
   await document.fonts.ready
   ctx = gsap.context(() => {
-    if (!window.matchMedia(MQ.reduceMotion).matches) {
+    if (!isReduced) {
       splitRail()
       ScrollTrigger.addEventListener('refreshInit', measureGradients)
     }
     mm = gsap.matchMedia()
 
     // Desktop: trilho horizontal pinado.
-    mm.add(`(min-width: 1240px) and (prefers-reduced-motion: no-preference)`, () => {
+    if (!isReduced) mm.add('(min-width: 1240px)', () => {
       const distance = () => track.value.scrollWidth - window.innerWidth
       const slide = gsap.to(track.value, { x: () => -distance(), ease: 'none' })
       ScrollTrigger.create({
@@ -178,7 +178,7 @@ onMounted(async () => {
     })
 
     // Mobile: blocos verticais, animações na entrada.
-    mm.add(`(max-width: 1239px) and (prefers-reduced-motion: no-preference)`, () => {
+    if (!isReduced) mm.add('(max-width: 1239px)', () => {
       opening()
       reveal()
       decorate()

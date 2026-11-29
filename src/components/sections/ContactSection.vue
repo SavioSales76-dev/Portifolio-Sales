@@ -12,6 +12,7 @@ import { CHANNELS, CONTACT } from '@/data/site'
 import SectionLabel from '@/components/ui/SectionLabel.vue'
 import Shape from '@/components/ui/Shape.vue'
 import Icon from '@/components/ui/Icon.vue'
+import { isReduced } from '@/lib/motion'
 
 const root = ref(null)
 const copied = ref(null) // id do canal recém-copiado
@@ -46,7 +47,7 @@ function intro() {
 
   gsap.timeline({
     defaults: { ease: 'power4.out' },
-    scrollTrigger: { trigger: root.value, start: 'top 65%', toggleActions: 'play none none reverse' },
+    scrollTrigger: { trigger: root.value, start: 'top 65%', once: true },
   })
     .from(l1, { yPercent: 115, duration: 1, stagger: 0.025 }, 0)
     .from(l2, { yPercent: 115, duration: 1, stagger: 0.025 }, 0.15)
@@ -70,7 +71,7 @@ function intro() {
 }
 
 onMounted(async () => {
-  if (window.matchMedia(MQ.reduceMotion).matches) return
+  if (isReduced) return
   await document.fonts.ready
   ctx = gsap.context(intro, root.value)
 })

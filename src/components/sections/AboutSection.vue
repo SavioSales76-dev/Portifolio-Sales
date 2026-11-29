@@ -9,6 +9,7 @@ import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap'
 import Shape from '@/components/ui/Shape.vue'
 import SectionLabel from '@/components/ui/SectionLabel.vue'
+import { isReduced } from '@/lib/motion'
 
 const root = ref(null)
 const pin = ref(null)
@@ -86,7 +87,7 @@ function build() {
 }
 
 onMounted(async () => {
-  if (window.matchMedia(MQ.reduceMotion).matches) {
+  if (isReduced) {
     isStatic.value = true
     return
   }

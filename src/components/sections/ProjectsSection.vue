@@ -17,6 +17,7 @@ import SectionLabel from '@/components/ui/SectionLabel.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import Shape from '@/components/ui/Shape.vue'
+import { isReduced } from '@/lib/motion'
 
 const N = PROJECTS.length
 const ACTIVE_SCALE = 0.875
@@ -175,7 +176,7 @@ function onResize() {
 }
 
 onMounted(() => {
-  reduceMotion = window.matchMedia(MQ.reduceMotion).matches
+  reduceMotion = isReduced
   measure()
   render()
   zoom(0)

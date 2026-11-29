@@ -5,6 +5,7 @@
 // scroll: estica na horizontal (mais nas bordas da tela), o miolo "fica para trás" como um pano,
 // a lista ganha profundidade em curva e cada imagem é levemente abaulada (CRT).
 import { Renderer, Camera, Transform, Plane, Program, Mesh, Texture } from 'ogl'
+import { isLite } from './motion'
 
 const vertex = /* glsl */ `
   attribute vec3 position;
@@ -147,7 +148,7 @@ export class ProjectsGL {
     this.opts = { radius: 20, stretch: 0.32, drag: 42, curve: 70, crt: 10, ...opts }
     this.renderer = new Renderer({
       canvas,
-      dpr: Math.min(window.devicePixelRatio || 1, 1.75),
+      dpr: Math.min(window.devicePixelRatio || 1, isLite ? 1 : 1.75), // leve: menos pixels por quadro
       alpha: true,
       antialias: true,
       premultipliedAlpha: true,

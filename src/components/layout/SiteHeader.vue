@@ -10,6 +10,7 @@ import { getLenis } from '@/lib/scroll'
 import Logo from '@/components/ui/Logo.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import MenuPanel from './MenuPanel.vue'
+import { isReduced } from '@/lib/motion'
 
 const root = ref(null)
 const bar = ref(null)
@@ -77,7 +78,7 @@ function onFocusIn() {
 }
 
 onMounted(() => {
-  reduceMotion = window.matchMedia(MQ.reduceMotion).matches
+  reduceMotion = isReduced
   ctx = gsap.context(() => {
     const mm = gsap.matchMedia()
     mm.add({ motion: `not all and ${MQ.reduceMotion}` }, () => {
@@ -145,7 +146,6 @@ onBeforeUnmount(() => {
   background: transparent;
   transition:
     background-color .4s var(--ease-out),
-    backdrop-filter .4s var(--ease-out),
     box-shadow .4s var(--ease-out);
   will-change: transform;
 }
@@ -161,5 +161,17 @@ onBeforeUnmount(() => {
 .site-header__bar--on-light.is-scrolled {
   background-color: rgb(255 252 225 / .78);
   box-shadow: 0 1px 0 rgb(14 16 15 / .08);
+}
+/* Sem desfoque (aparelho modesto ou navegador sem backdrop-filter): fundo quase opaco no lugar,
+   o desfoque de uma barra fixa sobre a página rolando custa caro a cada quadro */
+:global(html:not([data-motion="full"]) .site-header__bar.is-scrolled) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:global(html:not([data-motion="full"]) .site-header__bar--on-dark.is-scrolled) { background-color: rgb(14 16 15 / .96); }
+:global(html:not([data-motion="full"]) .site-header__bar--on-light.is-scrolled) { background-color: rgb(255 252 225 / .97); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header__bar--on-dark.is-scrolled { background-color: rgb(14 16 15 / .96); }
+  .site-header__bar--on-light.is-scrolled { background-color: rgb(255 252 225 / .97); }
 }
 </style>

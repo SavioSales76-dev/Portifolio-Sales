@@ -6,6 +6,7 @@ import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { gsap, SplitText, MQ } from '@/lib/gsap'
 import AppButton from '@/components/ui/AppButton.vue'
 import { scrollToTarget } from '@/lib/scroll'
+import { isReduced } from '@/lib/motion'
 
 const HEADLINE = 'Marcas e sites que se movem.'
 const TAGLINE = 'Sávio Sales — web designer. Identidade visual, interfaces e motion, do conceito ao código.'
@@ -74,14 +75,15 @@ function goToProjects(e) {
 }
 
 onMounted(async () => {
-  reduceMotion = window.matchMedia(MQ.reduceMotion).matches
+  reduceMotion = isReduced
   window.addEventListener('hero:replay', replay)
   if (reduceMotion) {
     ready.value = true
     return
   }
   // SplitText precisa das fontes carregadas para medir as letras certo.
-  await document.fonts.ready
+  // (com teto de 1,5s: rede lenta não deixa a hero invisível)
+  await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])
   ctx = gsap.context(() => {
     intro = buildIntro()
     parallax()

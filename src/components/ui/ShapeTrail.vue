@@ -5,6 +5,7 @@
 // Pool fixo de elementos reaproveitados: nada é criado/removido do DOM durante o movimento.
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { gsap, MQ } from '@/lib/gsap'
+import { allowHeavy } from '@/lib/motion'
 import Shape from './Shape.vue'
 
 const NAMES = ['flower', 'arcsS', 'target', 'halfmoons', 'quadrants', 'csquare']
@@ -104,7 +105,7 @@ function onTouchMove(e) {
 
 let mq
 function onMotionPref() {
-  enabled = !mq.matches
+  enabled = !mq.matches && allowHeavy
 }
 
 onMounted(() => {

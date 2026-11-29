@@ -15,6 +15,7 @@
 import { onMounted, onBeforeUnmount, ref, computed, watch, nextTick } from 'vue'
 import { gsap, MQ } from '@/lib/gsap'
 import { ICONS } from './icons/definitions'
+import { isReduced } from '@/lib/motion'
 
 const props = defineProps({
   name: { type: String, required: true, validator: (v) => v in ICONS },
@@ -74,7 +75,7 @@ function unbind() {
 }
 
 onMounted(() => {
-  reduceMotion = window.matchMedia(MQ.reduceMotion).matches
+  reduceMotion = isReduced
   bind()
   if (props.playOnMount) play()
 })

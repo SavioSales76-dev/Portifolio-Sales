@@ -9,6 +9,7 @@ import Icon from '@/components/ui/Icon.vue'
 import Shape from '@/components/ui/Shape.vue'
 import { NAV, CONTACT } from '@/data/site'
 import { lockScroll, scrollToTarget } from '@/lib/scroll'
+import { isReduced } from '@/lib/motion'
 
 const props = defineProps({ open: Boolean })
 const emit = defineEmits(['close'])
@@ -21,7 +22,7 @@ let tl
 let reduceMotion = false
 
 onMounted(() => {
-  reduceMotion = window.matchMedia(MQ.reduceMotion).matches
+  reduceMotion = isReduced
   ctx = gsap.context(() => {
     tl = gsap.timeline({
       paused: true,
