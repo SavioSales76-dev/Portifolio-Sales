@@ -1,7 +1,9 @@
 <script setup>
-// Página inicial (rota "/"). Ao voltar de um case, a página volta para onde estava (ou para a
-// seção do #hash) depois que as seções terminam de montar pins e textos.
-import { onMounted } from 'vue'
+// Página inicial (rota "/"). Ao voltar de um case, a página vai para onde estava (ou para a seção
+// do #hash). As seções ainda montam pins, textos e WebGL depois disso — e cada recálculo do
+// ScrollTrigger mexe na rolagem —, então o destino é reaplicado a cada recálculo por alguns
+// segundos, até a pessoa rolar por conta própria.
+import { onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 import HeroSection from '@/components/sections/HeroSection.vue'
@@ -11,28 +13,53 @@ import ProcessSection from '@/components/sections/ProcessSection.vue'
 import ProjectsList from '@/components/sections/ProjectsList.vue'
 import ContactSection from '@/components/sections/ContactSection.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
-import { gsap, ScrollTrigger } from '@/lib/gsap'
-import { getLenis, scrollToTarget } from '@/lib/scroll'
+import { ScrollTrigger } from '@/lib/gsap'
+import { getLenis } from '@/lib/scroll'
 import { takeHomeScroll } from '@/router'
 
 const route = useRoute()
+let release = null
+
+function jumpTo(dest) {
+  const lenis = getLenis()
+  if (typeof dest === 'number') {
+    lenis ? lenis.scrollTo(dest, { immediate: true, force: true }) : window.scrollTo(0, dest)
+  } else {
+    const el = document.querySelector(dest)
+    if (!el) return
+    lenis ? lenis.scrollTo(el, { immediate: true, force: true }) : el.scrollIntoView()
+  }
+}
+
+function settle(dest) {
+  const apply = () => jumpTo(dest)
+  apply()
+  ScrollTrigger.addEventListener('refresh', apply)
+  const stop = () => {
+    ScrollTrigger.removeEventListener('refresh', apply)
+    window.removeEventListener('wheel', stop)
+    window.removeEventListener('touchstart', stop)
+    window.removeEventListener('keydown', stop)
+    clearTimeout(timer)
+    release = null
+  }
+  const timer = setTimeout(stop, 6000)
+  window.addEventListener('wheel', stop, { passive: true })
+  window.addEventListener('touchstart', stop, { passive: true })
+  window.addEventListener('keydown', stop)
+  release = stop
+}
 
 onMounted(async () => {
   const saved = takeHomeScroll()
-  const hash = route.hash
-  if (saved == null && !hash) return
-  // espera as seções montarem (fontes + SplitText + pins) para a altura da página estar certa
-  await document.fonts.ready
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+  // voltando de um case: a posição exata de antes; senão, a seção do #hash
+  const dest = saved ?? (route.hash || null)
+  if (dest == null) return
+  await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])
   ScrollTrigger.refresh()
-  if (hash) {
-    scrollToTarget(hash, { duration: 1.2 })
-  } else {
-    const lenis = getLenis()
-    lenis ? lenis.scrollTo(saved, { immediate: true, force: true }) : window.scrollTo(0, saved)
-    gsap.ticker.tick()
-  }
+  settle(dest)
 })
+onBeforeUnmount(() => release?.())
 </script>
 
 <template>

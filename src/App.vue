@@ -20,14 +20,18 @@ function onDocClick(e) {
   router.push({ path: '/', hash: a.getAttribute('href') })
 }
 
-// Cortina: sobe cobrindo a página que sai, desce revelando a que entra
+// Cortina: sobe cobrindo a página que sai, desce revelando a que entra.
+// Só em trocas de página: no primeiro carregamento (um case abre sob demanda e o Vue conta como
+// "entrada") nada acontece.
+let navigated = false
 function onLeave(_el, done) {
+  navigated = true
   if (isReduced) return done()
   gsap.fromTo(curtain.value, { scaleY: 0, transformOrigin: '50% 100%' }, { scaleY: 1, duration: 0.55, ease: 'power4.inOut', onComplete: done })
 }
 function onEnter(_el, done) {
   ScrollTrigger.refresh()
-  if (isReduced) return done()
+  if (isReduced || !navigated) return done()
   gsap.fromTo(curtain.value, { scaleY: 1, transformOrigin: '50% 0%' }, { scaleY: 0, duration: 0.7, ease: 'power4.inOut', delay: 0.05, onComplete: done })
 }
 

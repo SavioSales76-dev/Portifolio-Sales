@@ -18,6 +18,8 @@ import SiteHeader from '@/components/layout/SiteHeader.vue'
 import SectionLabel from '@/components/ui/SectionLabel.vue'
 import ProjectMark from '@/components/ui/ProjectMark.vue'
 import Icon from '@/components/ui/Icon.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import { useRouter } from 'vue-router'
 
 const props = defineProps({ slug: { type: String, required: true } })
 
@@ -33,6 +35,16 @@ const next = computed(() => {
   return null
 })
 const pad = (n) => String(n).padStart(2, '0')
+
+// Voltar: se veio da home, volta no histórico (a home restaura a posição onde estava);
+// se abriu o case direto por um link, vai para a seção Projetos da home.
+const router = useRouter()
+function goBack(e) {
+  e.preventDefault()
+  const back = window.history.state?.back
+  if (typeof back === 'string' && (back === '/' || back.startsWith('/#'))) router.back()
+  else router.push({ path: '/', hash: '#projetos' })
+}
 
 const root = ref(null)
 const titleEl = ref(null)
@@ -185,6 +197,10 @@ onBeforeUnmount(() => {
     <canvas v-if="glMode" ref="canvas" class="case__canvas" aria-hidden="true" />
 
     <article class="case__inner" :aria-labelledby="`case-title-${project.id}`">
+      <div data-anim="case-fade" class="case__back">
+        <AppButton tone="dark" size="sm" label="Voltar aos projetos" icon="arrow-left" icon-position="start" href="/#projetos" @click="goBack" />
+      </div>
+
       <header class="case__head">
         <div data-anim="case-fade" class="case__label"><SectionLabel label="Case" /></div>
         <h1 :id="`case-title-${project.id}`" ref="titleEl" class="case__title">{{ project.name }}</h1>
@@ -385,6 +401,8 @@ onBeforeUnmount(() => {
   padding-bottom: clamp(24px, 4svh, 40px);
 }
 .case--gl .case__head { align-items: center; text-align: center; gap: 8px; }
+/* uma tela: o voltar fica no canto, na altura do rótulo { Case } */
+.case--gl .case__back { position: absolute; top: clamp(96px, 12svh, 128px); left: var(--gutter); z-index: 1; }
 .case--gl .case__title { font-size: clamp(72px, min(9vw, 15svh), 168px); }
 .case--gl .case__gallery {
   position: relative;
