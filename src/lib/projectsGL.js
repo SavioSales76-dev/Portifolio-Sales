@@ -21,24 +21,29 @@ const vertex = /* glsl */ `
   uniform float uDrag;       // quanto o miolo fica para trás (px por unidade de velocidade)
   uniform float uCurve;      // profundidade da curva da lista (px na borda da tela)
   uniform float uCrt;        // abaulado de cada imagem (px)
+  uniform float uHorizontal; // 0 = lista vertical (home) · 1 = faixa horizontal (case)
 
   varying vec2 vUv;
 
   void main() {
     vUv = uv;
     vec3 pos = position;
+    float h = uHorizontal;
 
-    // distância vertical do centro da tela: 0 no meio, ±1 nas bordas
-    vec4 center = modelMatrix * vec4(0.0, pos.y, 0.0, 1.0);
-    float d = clamp(center.y / (uViewport.y * 0.5), -1.6, 1.6);
+    // distância do centro da tela no eixo do movimento: 0 no meio, ±1 nas bordas
+    vec4 center = modelMatrix * vec4(pos.x * h, pos.y * (1.0 - h), 0.0, 1.0);
+    float d = clamp(mix(center.y / (uViewport.y * 0.5), center.x / (uViewport.x * 0.5), h), -1.6, 1.6);
 
-    // 1) estica na horizontal com a velocidade, mais longe do centro
-    pos.x *= 1.0 + uStretch * abs(uVelocity) * d * d;
+    // 1) estica no eixo transversal com a velocidade, mais longe do centro
+    float k = 1.0 + uStretch * abs(uVelocity) * d * d;
+    pos.x *= mix(k, 1.0, h);
+    pos.y *= mix(1.0, k, h);
 
     vec4 world = modelMatrix * vec4(pos, 1.0);
 
-    // 2) o miolo da imagem fica para trás na direção do scroll (curva de pano)
-    world.y += uVelocity * uDrag * sin(uv.x * 3.14159265);
+    // 2) o miolo da imagem se desloca no sentido do movimento (curva de pano)
+    world.y += (1.0 - h) * uVelocity * uDrag * sin(uv.x * 3.14159265);
+    world.x -= h * uVelocity * uDrag * sin(uv.y * 3.14159265);
 
     // 3) lista em curva: longe do centro da tela, a imagem afunda
     world.z -= d * d * uCurve;
@@ -64,6 +69,7 @@ const fragment = /* glsl */ `
   uniform float uRadius;
   uniform float uVelocity;
   uniform float uProgress;
+  uniform float uHorizontal;
 
   varying vec2 vUv;
 
@@ -86,10 +92,11 @@ const fragment = /* glsl */ `
 
     // separação de cor leve, proporcional à velocidade
     float s = uVelocity * 0.006;
+    vec2 dir = mix(vec2(0.0, s), vec2(s, 0.0), uHorizontal);
     vec3 col = vec3(
-      texture2D(tMap, uv + vec2(0.0, s)).r,
+      texture2D(tMap, uv + dir).r,
       texture2D(tMap, uv).g,
-      texture2D(tMap, uv - vec2(0.0, s)).b
+      texture2D(tMap, uv - dir).b
     );
 
     // cantos arredondados (em px)
@@ -141,11 +148,12 @@ export class ProjectsGL {
   /**
    * @param {HTMLCanvasElement} canvas
    * @param {{ el: HTMLElement, media: object }[]} items  el = <figure> que define posição e tamanho
-   * @param {object} opts  { radius, stretch, drag, curve, crt }
+   * @param {object} opts  { radius, stretch, drag, curve, crt, horizontal }
+   *   horizontal: true para a faixa do case (a velocidade passa a ser a do movimento em x)
    */
   constructor(canvas, items, opts = {}) {
     // Em repouso só a curva e o CRT agem (sutis); estica e arrasto dependem da velocidade.
-    this.opts = { radius: 20, stretch: 0.32, drag: 42, curve: 70, crt: 10, ...opts }
+    this.opts = { radius: 20, stretch: 0.32, drag: 42, curve: 70, crt: 10, horizontal: false, ...opts }
     this.renderer = new Renderer({
       canvas,
       dpr: Math.min(window.devicePixelRatio || 1, isLite ? 1 : 1.75), // leve: menos pixels por quadro
@@ -184,6 +192,7 @@ export class ProjectsGL {
         uDrag: { value: this.opts.drag },
         uCurve: { value: this.opts.curve },
         uCrt: { value: this.opts.crt },
+        uHorizontal: { value: this.opts.horizontal ? 1 : 0 },
       },
     })
     const mesh = new Mesh(this.gl, { geometry: this.geometry, program })
@@ -207,7 +216,7 @@ export class ProjectsGL {
     this.items.forEach((i) => { i.uniforms.uViewport.value = [this.width, this.height] })
   }
 
-  // velocity: px/quadro vindos do Lenis (ou do delta do scroll)
+  // velocity: px/quadro do movimento (scroll da lista, ou deslocamento da faixa no case)
   render(velocity = 0) {
     const target = Math.max(-1.5, Math.min(1.5, velocity / 40))
     this.velocity += (target - this.velocity) * 0.12

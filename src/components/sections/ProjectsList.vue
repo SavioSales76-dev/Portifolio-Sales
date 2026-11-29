@@ -14,6 +14,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import ProjectMark from '@/components/ui/ProjectMark.vue'
 import { isReduced } from '@/lib/motion'
 import { afterIntro } from '@/lib/idle'
+import { useRouter } from 'vue-router'
 
 const N = PROJECTS.length
 const pad = (n) => String(n).padStart(2, '0')
@@ -30,6 +31,7 @@ const indexList = ref(null)
 const indexItems = ref([])
 const marker = ref(null)
 
+const router = useRouter()
 const glActive = ref(false)
 const active = ref(0)
 const shown = ref(0)
@@ -204,7 +206,8 @@ function goTo(i) {
   scrollToTarget(items.value[i], { duration: 1.2 })
 }
 function onCase(e, p) {
-  if (!p.caseUrl) e.preventDefault() // página do case ainda não existe
+  e.preventDefault()
+  if (p.caseUrl) router.push(p.caseUrl) // sem case publicado: o link não leva a lugar nenhum
 }
 
 // ---------- Entrada: as imagens sobem e se revelam ----------

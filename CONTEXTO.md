@@ -181,6 +181,13 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
   - **No código**: `src/components/sections/ProjectsSection.vue` (`#projetos`) + dados em `src/data/projects.js` (mídia `logo` ou `image`, título, ferramentas, shape-tema, `caseUrl`). Logos em `src/assets/projects/*.svg`, capa do Lutra em WebP 960/1920.
   - **Imagens estáticas, sem vídeo** (decisão de 2026-11-27): ver frame "Projetos — showcase (imagens estáticas)" (`49:103`) e a nota ao lado; componente "Showcase card — imagem" na página ui (variantes Logo / Imagem / Site).
 
+### 5.5b Páginas de case (/projetos/:slug)
+> **Implementado em 2026-11-29**, referência segerman.dev/work. Primeiro case: **Resilience** (imagens = 8 slides da apresentação de identidade, página "id" do Figma, em `src/assets/projects/resilience/NN-nome-{960,1920}.webp`).
+> - Rotas com `vue-router` (`src/router.js`): `/` = `src/pages/HomePage.vue`, `/projetos/:slug` = `src/pages/CasePage.vue` (só projetos com `case` em `src/data/projects.js`; os outros voltam para `/#projetos`). `vercel.json` reescreve tudo para o `index.html`.
+> - Desktop ≥1240px com WebGL: uma tela — título grande, faixa horizontal (roda do mouse, arrasto, setas) desenhada pelo `ProjectsGL` em modo `horizontal`, contador, e no rodapé descrição · ficha (ano, função, entregáveis, site) · próximo projeto com case. Senão: página que rola com texto e grade de imagens.
+> - Troca de página com cortina em gradiente (App.vue). Voltar do case restaura a posição da home; links `#seção` a partir do case levam para a home.
+> - Para um novo case: exportar as imagens para `src/assets/projects/<id>/` e preencher `case` no projeto (descrição, ano, função, entregáveis, url, alts).
+
 ### 5.6 Contato (fundo escuro) — "cortina"
 > **Redesenhado em 2026-11-28** (Figma "Contato — redesenho (cabe em 1 tela)" + nota; componente "Contato / Canal" na página ui). Implementado em `src/components/sections/ContactSection.vue`, canais em `CHANNELS` (`src/data/site.js`). **Os cards abaixo foram substituídos por uma lista de canais** — o texto a seguir descreve a versão antiga.
 > - Cabe em 1 tela: `{ Contato }` + selo "Agenda · Disponível em 2027" (ponto coral pulsando), título 120px (2ª linha em gradiente, letra por letra) + flor, lista de 3 linhas (E-mail, WhatsApp, Instagram): índice · canal · contato · legenda · seta.

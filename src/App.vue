@@ -1,36 +1,60 @@
 <script setup>
-import SiteHeader from '@/components/layout/SiteHeader.vue'
-import HeroSection from '@/components/sections/HeroSection.vue'
-import AboutSection from '@/components/sections/AboutSection.vue'
-import ProcessSection from '@/components/sections/ProcessSection.vue'
-// Branch feat/projetos-lista-webgl: lista vertical em WebGL no lugar do carrossel (ProjectsSection
-// continua no projeto para comparação — basta trocar o componente abaixo).
-import ProjectsList from '@/components/sections/ProjectsList.vue'
-import ContactSection from '@/components/sections/ContactSection.vue'
+// Casca do site: troca de página com uma cortina (GSAP) e o rastro de shapes global.
+// Links "#seção" (logo, menu) feitos para a home também funcionam a partir de um case:
+// interceptamos o clique e navegamos para "/#seção".
+import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { gsap, ScrollTrigger } from '@/lib/gsap'
+import { isReduced } from '@/lib/motion'
 import ShapeTrail from '@/components/ui/ShapeTrail.vue'
-import SiteFooter from '@/components/layout/SiteFooter.vue'
+
+const router = useRouter()
+const route = useRoute()
+const curtain = ref(null)
+
+function onDocClick(e) {
+  if (route.name === 'home' || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey) return
+  const a = e.target.closest?.('a[href^="#"]')
+  if (!a) return
+  e.preventDefault()
+  router.push({ path: '/', hash: a.getAttribute('href') })
+}
+
+// Cortina: sobe cobrindo a página que sai, desce revelando a que entra
+function onLeave(_el, done) {
+  if (isReduced) return done()
+  gsap.fromTo(curtain.value, { scaleY: 0, transformOrigin: '50% 100%' }, { scaleY: 1, duration: 0.55, ease: 'power4.inOut', onComplete: done })
+}
+function onEnter(_el, done) {
+  ScrollTrigger.refresh()
+  if (isReduced) return done()
+  gsap.fromTo(curtain.value, { scaleY: 1, transformOrigin: '50% 0%' }, { scaleY: 0, duration: 0.7, ease: 'power4.inOut', delay: 0.05, onComplete: done })
+}
+
+onMounted(() => document.addEventListener('click', onDocClick))
+onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 </script>
 
 <template>
-  <!--
-    Camadas do rastro de shapes (ShapeTrail, fixed z-1):
-    - o FUNDO de cada seção fica num elemento NÃO posicionado → pinta abaixo do rastro;
-    - o CONTEÚDO de cada seção fica em "relative z-10" → passa por cima do rastro.
-    Não dar position/z-index ao <main> nem às <section> com fundo, senão o rastro some atrás delas.
-  -->
   <!-- isolate: o footer fixo (z-index −1) fica atrás das seções, mas acima do fundo deste div -->
   <div class="isolate bg-base text-cream">
-    <div id="home" data-header-tone="dark" class="flex min-h-svh flex-col">
-      <SiteHeader />
-      <HeroSection />
-    </div>
-    <main>
-      <AboutSection />
-      <ProcessSection />
-      <ProjectsList />
-      <ContactSection />
-    </main>
-    <SiteFooter />
+    <RouterView v-slot="{ Component, route: r }">
+      <Transition :css="false" mode="out-in" @leave="onLeave" @enter="onEnter">
+        <component :is="Component" :key="r.path" />
+      </Transition>
+    </RouterView>
     <ShapeTrail />
+    <div ref="curtain" class="page-curtain" aria-hidden="true" />
   </div>
 </template>
+
+<style scoped>
+.page-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 60; /* acima do header (40) e do menu (50) */
+  background: linear-gradient(135deg, var(--color-coral), var(--color-pink));
+  transform: scaleY(0);
+  pointer-events: none;
+}
+</style>
