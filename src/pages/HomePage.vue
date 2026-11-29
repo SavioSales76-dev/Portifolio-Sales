@@ -62,6 +62,9 @@ onMounted(async () => {
   // voltando de um case: a posição exata de antes; senão, a seção do #hash
   const dest = saved ?? (route.hash || null)
   if (dest == null) return
+  // o #hash serviu para chegar na seção: sai do endereço, senão recarregar a página voltaria
+  // para ela mesmo com a pessoa em outro ponto
+  if (route.hash) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
   // pula já (antes de a cortina abrir) e reaplica a cada recálculo enquanto as seções montam
   settle(dest)
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])
@@ -79,8 +82,9 @@ onBeforeUnmount(() => release?.())
     Não dar position/z-index ao <main> nem às <section> com fundo, senão o rastro some atrás delas.
   -->
   <!-- raiz única: a troca de página (Transition) só anima componentes com um elemento raiz.
-       Sem position/z-index, para não mudar as camadas do rastro nem do footer fixo. -->
-  <div class="home-page">
+       display: contents = sem caixa própria — não cobre o footer fixo (que fica atrás, z −1) nem
+       rouba os eventos do mouse dele, e não muda as camadas do rastro. -->
+  <div class="home-page contents">
   <div id="home" data-header-tone="dark" class="flex min-h-svh flex-col">
     <SiteHeader />
     <HeroSection />
