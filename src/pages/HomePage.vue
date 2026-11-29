@@ -23,6 +23,8 @@ let release = null
 
 function jumpTo(dest) {
   const lenis = getLenis()
+  // o Lenis guarda a altura da página (a do case, de 1 tela) e limitaria o salto ao topo
+  lenis?.resize()
   if (typeof dest === 'number') {
     lenis ? lenis.scrollTo(dest, { immediate: true, force: true }) : window.scrollTo(0, dest)
   } else {
@@ -44,11 +46,14 @@ function settle(dest) {
     clearTimeout(timer)
     release = null
   }
-  const timer = setTimeout(stop, 6000)
-  window.addEventListener('wheel', stop, { passive: true })
-  window.addEventListener('touchstart', stop, { passive: true })
-  window.addEventListener('keydown', stop)
-  release = stop
+  const timer = setTimeout(stop, 8000)
+  // só a rolagem da pessoa encerra; espera 0,8s para ignorar o embalo da roda/trackpad da troca
+  const armTimer = setTimeout(() => {
+    window.addEventListener('wheel', stop, { passive: true })
+    window.addEventListener('touchstart', stop, { passive: true })
+    window.addEventListener('keydown', stop)
+  }, 800)
+  release = () => { clearTimeout(armTimer); stop() }
 }
 
 const alive = useAlive()
@@ -57,10 +62,11 @@ onMounted(async () => {
   // voltando de um case: a posição exata de antes; senão, a seção do #hash
   const dest = saved ?? (route.hash || null)
   if (dest == null) return
+  // pula já (antes de a cortina abrir) e reaplica a cada recálculo enquanto as seções montam
+  settle(dest)
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])
   if (!alive()) return
   ScrollTrigger.refresh()
-  settle(dest)
 })
 onBeforeUnmount(() => release?.())
 </script>
