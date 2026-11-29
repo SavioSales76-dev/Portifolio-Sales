@@ -303,6 +303,8 @@ onBeforeUnmount(() => {
     <div class="pl__inner relative z-10">
       <!-- Coluna esquerda (fixa enquanto a lista rola) -->
       <aside class="pl__aside">
+        <!-- Rótulo + detalhes: fixos juntos (desktop), como o índice do outro lado -->
+        <div class="pl__rail">
         <h2 id="pl-title"><SectionLabel label="Projetos" /></h2>
 
         <div class="pl__details" aria-live="polite">
@@ -332,6 +334,7 @@ onBeforeUnmount(() => {
             :href="current.caseUrl || '#projetos'"
             @click="(e) => onCase(e, current)"
           />
+        </div>
         </div>
       </aside>
 
@@ -545,11 +548,16 @@ onBeforeUnmount(() => {
     display: flex;
     flex-direction: column;
   }
+  /* O rótulo fica fixo junto com os detalhes, na mesma distância de antes: o contador para em
+     --rail-top (alinhado com "Índice"), o rótulo 44px + o respiro acima dele. */
+  .pl__inner { --rail-lead: clamp(64px, 18vh, 200px); }
+  .pl__rail {
+    position: sticky;
+    top: calc(var(--rail-top) - 44px - var(--rail-lead)); /* 44px = altura do rótulo { Projetos } */
+  }
   .pl__details {
     display: block;
-    position: sticky;
-    top: var(--rail-top);
-    margin-top: clamp(64px, 18vh, 200px);
+    margin-top: var(--rail-lead);
   }
   .pl__index {
     display: block;
