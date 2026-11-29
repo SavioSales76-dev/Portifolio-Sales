@@ -7,6 +7,7 @@ import { gsap, SplitText, MQ } from '@/lib/gsap'
 import AppButton from '@/components/ui/AppButton.vue'
 import { scrollToTarget } from '@/lib/scroll'
 import { isReduced } from '@/lib/motion'
+import { markIntroStart, markIntroDone, idle } from '@/lib/idle'
 
 const HEADLINE = 'Marcas e sites que se movem.'
 const TAGLINE = 'Sávio Sales — web designer. Identidade visual, interfaces e motion, do conceito ao código.'
@@ -22,7 +23,8 @@ function buildIntro() {
     (el) => new SplitText(el, { type: 'chars', tag: 'span', charsClass: 'split-char' }).chars,
   )
 
-  const tl = gsap.timeline({ defaults: { ease: 'power4.out' } })
+  // fim da entrada libera o trabalho pesado das outras seções (src/lib/idle.js)
+  const tl = gsap.timeline({ defaults: { ease: 'power4.out' }, onComplete: markIntroDone })
     .from(line1, { yPercent: 115, duration: 1.1, stagger: .03 }, .15)
     .from(line2, { yPercent: 115, duration: 1.1, stagger: .03 }, .4)
     .from('[data-anim="brace-l"]', { x: 20, opacity: 0, duration: 1 }, .9)
@@ -79,11 +81,17 @@ onMounted(async () => {
   window.addEventListener('hero:replay', replay)
   if (reduceMotion) {
     ready.value = true
+    markIntroDone()
     return
   }
   // SplitText precisa das fontes carregadas para medir as letras certo.
   // (com teto de 1,5s: rede lenta não deixa a hero invisível)
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])
+  // As outras seções preparam textos e pins logo que a fonte chega (dezenas de ms de trabalho).
+  // A entrada começa depois dessa rodada, com o main thread livre — senão os primeiros quadros
+  // da subida das letras engasgam. Teto de 0,7s.
+  await idle(700)
+  markIntroStart()
   ctx = gsap.context(() => {
     intro = buildIntro()
     parallax()

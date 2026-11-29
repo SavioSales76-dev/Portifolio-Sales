@@ -14,6 +14,7 @@ import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap'
 import { scrollToTarget } from '@/lib/scroll'
 import { createShapePile } from '@/lib/shapePile'
 import { allowHeavy } from '@/lib/motion'
+import { afterIntro } from '@/lib/idle'
 import { CONTACT, NAV, whatsappUrl } from '@/data/site'
 import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
@@ -134,6 +135,7 @@ function placeStatic() {
 
 onMounted(async () => {
   await document.fonts.ready
+  await afterIntro(spacer.value) // divisão do wordmark e física depois da entrada da hero
   const reduce = isReduced
   // divide antes de medir: separadas em letras, o kerning muda a largura
   split = SplitText.create(wordmark.value, { type: 'chars', tag: 'span', charsClass: 'split-char' })

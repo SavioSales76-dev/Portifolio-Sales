@@ -13,6 +13,7 @@ import SectionLabel from '@/components/ui/SectionLabel.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ProjectMark from '@/components/ui/ProjectMark.vue'
 import { isReduced } from '@/lib/motion'
+import { afterIntro } from '@/lib/idle'
 
 const N = PROJECTS.length
 const pad = (n) => String(n).padStart(2, '0')
@@ -274,6 +275,8 @@ onMounted(async () => {
   }, { rootMargin: '25% 0px' })
   io.observe(root.value)
 
+  // WebGL (shaders + texturas) só depois da entrada da hero, para não travar a animação
+  await afterIntro(root.value)
   await initGL()
   if (!gl) domFallback(true)
   window.addEventListener('resize', onResize)
