@@ -7,6 +7,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { gsap, ScrollTrigger } from '@/lib/gsap'
 import { isReduced } from '@/lib/motion'
 import ShapeTrail from '@/components/ui/ShapeTrail.vue'
+import { getLenis } from '@/lib/scroll'
 
 const router = useRouter()
 const route = useRoute()
@@ -20,27 +21,61 @@ function onDocClick(e) {
   router.push({ path: '/', hash: a.getAttribute('href') })
 }
 
-// Cortina: sobe cobrindo a página que sai, desce revelando a que entra.
-// Só em trocas de página: no primeiro carregamento (um case abre sob demanda e o Vue conta como
-// "entrada") nada acontece.
-let navigated = false
+// Cortina da troca de página.
+// 1) ANTES de navegar (guarda do router) a cortina sobe e cobre a tela, com a página atual parada
+//    onde está. Precisa ser antes: ao trocar de rota o Vue já desmonta a página que sai, as seções
+//    desfazem pins e efeitos e a página encolhe — se a cortina ainda não cobrisse, isso apareceria.
+// 2) A troca acontece por baixo dela; a página nova entra no lugar (case: no topo).
+// 3) A cortina desce revelando a página nova.
+// No primeiro carregamento e com reduced motion, nada disso: a troca é direta.
+let covered = false
+function cover() {
+  return new Promise((resolve) => {
+    gsap.fromTo(curtain.value, { scaleY: 0, transformOrigin: '50% 100%' }, {
+      scaleY: 1, duration: 0.55, ease: 'power4.inOut', overwrite: true, onComplete: resolve,
+    })
+  })
+}
+const removeGuard = router.beforeEach(async (to, from) => {
+  if (!from.name || to.path === from.path || isReduced) return // 1º carregamento / só o #hash
+  await cover()
+  covered = true
+})
+
+// Navegação cancelada ou que termina na mesma página (redirect): não haverá "entrada" — desce já
+const removeAfter = router.afterEach((to, from, failure) => {
+  if (covered && (failure || to.path === from.path)) {
+    covered = false
+    gsap.to(curtain.value, { scaleY: 0, duration: 0.5, ease: 'power4.inOut', overwrite: true })
+  }
+})
+
 function onLeave(_el, done) {
-  navigated = true
-  if (isReduced) return done()
-  gsap.fromTo(curtain.value, { scaleY: 0, transformOrigin: '50% 100%' }, { scaleY: 1, duration: 0.55, ease: 'power4.inOut', onComplete: done })
+  done() // a cortina já cobre a tela (ou não há animação)
 }
 function onEnter(_el, done) {
+  // case novo começa no topo
+  if (route.name === 'case') {
+    const lenis = getLenis()
+    lenis?.resize()
+    lenis ? lenis.scrollTo(0, { immediate: true, force: true }) : window.scrollTo(0, 0)
+  }
   // a cortina desce mesmo que o recálculo das posições falhe — nunca pode ficar presa na tela
   try { ScrollTrigger.refresh() } catch (err) { if (import.meta.env.DEV) console.warn('[App] ScrollTrigger.refresh falhou', err) }
-  if (isReduced || !navigated) {
+  if (!covered) {
     gsap.set(curtain.value, { scaleY: 0 })
     return done()
   }
-  gsap.fromTo(curtain.value, { scaleY: 1, transformOrigin: '50% 0%' }, { scaleY: 0, duration: 0.7, ease: 'power4.inOut', delay: 0.05, onComplete: done })
+  covered = false
+  gsap.fromTo(curtain.value, { scaleY: 1, transformOrigin: '50% 0%' }, { scaleY: 0, duration: 0.7, ease: 'power4.inOut', delay: 0.05, overwrite: true, onComplete: done })
 }
 
 onMounted(() => document.addEventListener('click', onDocClick))
-onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocClick)
+  removeGuard()
+  removeAfter()
+})
 </script>
 
 <template>

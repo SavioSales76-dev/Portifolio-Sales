@@ -1,10 +1,10 @@
 // Rotas: home ("/") e páginas de case ("/projetos/:slug").
 // A rolagem é controlada à mão (Lenis + ScrollTrigger): ao sair da home guardamos a posição e a
-// HomePage a restaura quando as seções terminam de montar; os cases sempre abrem no topo.
+// HomePage a restaura quando as seções terminam de montar; os cases abrem no topo — a rolagem
+// para o topo acontece em App.vue, com a cortina já cobrindo a tela.
 import { createRouter, createWebHistory } from 'vue-router'
 import HomePage from '@/pages/HomePage.vue'
 import { PROJECTS } from '@/data/projects'
-import { getLenis } from '@/lib/scroll'
 import { saveHomeScroll } from '@/lib/navState'
 
 
@@ -27,12 +27,6 @@ const router = createRouter({
 
 router.beforeEach((to, from) => {
   if (from.name === 'home' && to.name !== 'home') saveHomeScroll(window.scrollY)
-})
-router.afterEach((to, from) => {
-  if (to.name === 'case' && from.name) {
-    const lenis = getLenis()
-    lenis ? lenis.scrollTo(0, { immediate: true, force: true }) : window.scrollTo(0, 0)
-  }
 })
 
 export default router
