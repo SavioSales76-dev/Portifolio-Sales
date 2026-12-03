@@ -203,8 +203,11 @@ function hover(i, on) {
   gsap.to(gl.items[i].uniforms.uHover, { value: on ? 1 : 0, duration: on ? 1.2 : 0.8, ease: on ? 'expo.out' : 'power3.out', overwrite: true })
 }
 
+// Leva o card ao meio da tela: é o card mais perto do meio que fica ativo (listProgress).
+// Alinhar pelo topo deixava o card de baixo mais perto do meio e ativava o projeto seguinte.
 function goTo(i) {
-  scrollToTarget(items.value[i], { duration: 1.2 })
+  const fig = figures.value[i]
+  scrollToTarget(fig, { duration: 1.2, offset: -(window.innerHeight - fig.offsetHeight) / 2 })
 }
 function onCase(e, p) {
   e.preventDefault()

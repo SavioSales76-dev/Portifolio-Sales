@@ -266,7 +266,8 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 - [x] Case da **Rastro** (textos provisórios; shape-tema ainda `quadrants` provisório).
 - [x] Case da **Pressets** (textos provisórios).
 - [x] Case da **Lutra** (textos provisórios).
-- [ ] Índice da lista de Projetos (home): clicar em "03 Lutra" parou na Pressets num teste de 2026-12-03 — investigar.
+- [x] Índice da lista de Projetos: o clique alinhava o card pelo topo e ativava o seguinte; agora centraliza o card (`goTo` + `offset` em `scrollToTarget`).
+- [ ] Erro no console ao redimensionar a janela com a home aberta: `ScrollTrigger.create` do `SiteFooter.vue` (onMatch do matchMedia) lê `end` de undefined.
 - [ ] Textos definitivos do case da Resilience e link "Ver ao vivo" se houver.
 - [ ] Domínio próprio na Vercel (hoje `portifolio-sales-lake.vercel.app`).
 - [ ] Transição "imagem do card cresce até virar a primeira do case" (planejada, não feita; hoje é a cortina).

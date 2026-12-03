@@ -35,17 +35,19 @@ export function lockScroll(locked) {
 }
 
 // Rola até um alvo (seletor ou elemento). Usa o Lenis quando ligado, senão o ScrollToPlugin.
-export function scrollToTarget(target, { duration = 1.4, delay = 0 } = {}) {
+// `offset` (px) desloca o ponto de parada: negativo para o alvo ficar mais abaixo do topo da tela.
+export function scrollToTarget(target, { duration = 1.4, delay = 0, offset = 0 } = {}) {
   const el = typeof target === 'string' ? document.querySelector(target) : target
   if (!el) return false
   const reduce = isReduced
   if (lenis) {
     gsap.delayedCall(delay, () => lenis.scrollTo(el, {
+      offset,
       duration,
       easing: (t) => (t < .5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2), // ease-in-out-quart
     }))
   } else {
-    gsap.to(window, { scrollTo: { y: el, autoKill: true }, duration: reduce ? 0 : duration, delay: reduce ? 0 : delay, ease: 'power4.inOut' })
+    gsap.to(window, { scrollTo: { y: el, offsetY: -offset, autoKill: true }, duration: reduce ? 0 : duration, delay: reduce ? 0 : delay, ease: 'power4.inOut' })
   }
   return true
 }
