@@ -143,7 +143,7 @@ async function startGL(token) {
   try {
     mine = gl = new ProjectsGL(
       canvas.value,
-      loopImages.value.map((img, i) => ({ el: figures.value[i], media: { type: 'image', src: img.src } })),
+      loopImages.value.map((img, i) => ({ el: figures.value[i], media: { type: 'image', src: img.src, img: figures.value[i].querySelector('img') } })),
       { horizontal: true, radius: 16, stretch: 0.22, drag: 36, curve: 90, crt: 8 },
     )
     await mine.ready
@@ -276,7 +276,7 @@ onBeforeUnmount(() => {
             :style="{ '--ar': img.ratio }"
             :aria-hidden="img.copy ? 'true' : undefined"
           >
-            <img :src="img.src" :srcset="img.srcset" sizes="(min-width: 1240px) 60vw, (min-width: 768px) 50vw, 100vw" :alt="img.copy ? '' : img.alt" :loading="img.key < 2 ? 'eager' : 'lazy'" decoding="async" draggable="false" />
+            <img :src="img.src" :srcset="img.srcset" sizes="(min-width: 1240px) 60vw, (min-width: 768px) 50vw, 100vw" :alt="img.copy ? '' : img.alt" :loading="glMode || img.key < 2 ? 'eager' : 'lazy'" decoding="async" draggable="false" />
           </figure>
         </div>
         <div v-if="glMode" data-anim="case-fade" class="case__progress" aria-hidden="true">

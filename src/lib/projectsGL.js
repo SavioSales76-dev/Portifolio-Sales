@@ -138,18 +138,25 @@ async function loadImage(src) {
 // Imagem já no tamanho em que aparece na tela (largura em px reais). Baixa e redimensiona FORA da
 // thread principal (createImageBitmap); a textura menor sobe para a GPU em ~1/3 do tempo de uma de
 // 1920px. ImageBitmap ignora o flipY do WebGL, então a imagem já vem invertida. Sem suporte: <img>.
-async function loadImageSized(src, width) {
+// `imgEl`: a <img> que a página já tem — reaproveitada para não baixar a imagem duas vezes.
+async function loadImageSized(src, width, imgEl) {
   try {
     if (typeof createImageBitmap !== 'function') throw new Error('sem createImageBitmap')
-    const blob = await (await fetch(src)).blob()
-    const full = await createImageBitmap(blob)
+    let full
+    if (imgEl) {
+      await imgEl.decode()
+      full = await createImageBitmap(imgEl)
+    } else {
+      const blob = await (await fetch(src)).blob()
+      full = await createImageBitmap(blob)
+    }
     const w = Math.min(full.width, Math.max(320, Math.round(width)))
     const h = Math.round((w * full.height) / full.width)
     const bmp = await createImageBitmap(full, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high', imageOrientation: 'flipY' })
     full.close?.()
     return bmp
   } catch {
-    return loadImage(src)
+    return imgEl?.complete && imgEl.naturalWidth ? imgEl : loadImage(imgEl?.currentSrc || src)
   }
 }
 
@@ -241,7 +248,7 @@ export class ProjectsGL {
     const shown = Math.ceil(el.getBoundingClientRect().width * this.renderer.dpr) || 1200
     const source = media.type === 'logo'
       ? logoCanvas(media, Math.min(1540, Math.max(480, shown)))
-      : loadImageSized(media.src, shown)
+      : loadImageSized(media.src, shown, media.img)
     const loaded = source.then((src) => {
       texture.image = src
       texture.update()
