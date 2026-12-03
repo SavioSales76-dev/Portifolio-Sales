@@ -178,6 +178,9 @@ onMounted(async () => {
       opening()
       reveal(slide)
       decorate(slide)
+      // Recriado ao cruzar 1240px, o pin iria para o fim da fila do refresh e as seções abaixo
+      // (contato, footer) calculariam a posição sem a altura dele: reordena pela posição na página.
+      ScrollTrigger.sort()
     })
 
     // Mobile: blocos verticais, animações na entrada.
@@ -185,6 +188,7 @@ onMounted(async () => {
       opening()
       reveal()
       decorate()
+      ScrollTrigger.sort()
     })
   }, root.value)
   ScrollTrigger.refresh()

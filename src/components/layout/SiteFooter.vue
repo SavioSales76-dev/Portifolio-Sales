@@ -52,7 +52,6 @@ const shapeEls = ref([])
 const pileItems = ref(PILE)
 
 let ctx
-let mm
 let split
 let pile
 let resizeTimer
@@ -176,19 +175,14 @@ onMounted(async () => {
       .fromTo(content.value, { yPercent: -18, opacity: 0.4 }, { yPercent: 0, opacity: 1, ease: 'none' }, 0)
 
     gsap.set(split.chars, { yPercent: 110 })
-  }, footer.value)
 
-  if (reduce) {
-    placeStatic()
-    return
-  }
-
-  mm = gsap.matchMedia()
-  mm.add({ mobile: '(max-width: 767px)', desktop: '(min-width: 768px)' }, (c) => {
-    // perfil leve: sem física — os shapes ficam parados nas posições do Figma
-    if (allowHeavy) buildPile(c.conditions.mobile)
+    // perfil leve: sem física — os shapes ficam parados nas posições do Figma.
+    // Mobile/desktop é decidido pela largura aqui e no onResize (que recria a pilha ao cruzar 768px).
+    // Os gatilhos ficam fora de um gsap.matchMedia: recriá-los na troca de breakpoint quebrava
+    // o refresh do ScrollTrigger (lia `end` de um gatilho já removido).
+    if (allowHeavy) buildPile(isMobileWidth())
     else placeStatic()
-    const st = ScrollTrigger.create({
+    ScrollTrigger.create({
       trigger: spacer.value,
       start: 'top 40%', // ~60% do footer à vista
       once: true,
@@ -198,17 +192,23 @@ onMounted(async () => {
       },
     })
     // a física só roda com o footer na tela
-    const vis = ScrollTrigger.create({
+    ScrollTrigger.create({
       trigger: spacer.value,
       start: 'top bottom',
       end: 'bottom top',
       onToggle: (s) => (s.isActive ? pile?.resume() : pile?.pause()),
     })
-    return () => { st.kill(); vis.kill(); pile?.destroy(); pile = null }
-  })
+  }, footer.value)
+
+  if (reduce) {
+    placeStatic()
+    return
+  }
 
   window.addEventListener('resize', onResize)
 })
+
+const isMobileWidth = () => window.matchMedia('(max-width: 767px)').matches
 
 // Redimensionou: reajusta o wordmark e recria a pilha (as letras mudaram de lugar)
 function onResize() {
@@ -216,8 +216,7 @@ function onResize() {
   resizeTimer = setTimeout(() => {
     fitWordmark()
     if (!pile) return placeStatic()
-    const isMobile = window.matchMedia('(max-width: 767px)').matches
-    buildPile(isMobile)
+    buildPile(isMobileWidth())
     pile.drop()
   }, 250)
 }
@@ -225,7 +224,6 @@ function onResize() {
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
   clearTimeout(resizeTimer)
-  mm?.revert()
   ctx?.revert()
   split?.revert()
   pile?.destroy()

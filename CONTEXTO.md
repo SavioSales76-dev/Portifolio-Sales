@@ -267,7 +267,7 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 - [x] Case da **Pressets** (textos provisórios).
 - [x] Case da **Lutra** (textos provisórios).
 - [x] Índice da lista de Projetos: o clique alinhava o card pelo topo e ativava o seguinte; agora centraliza o card (`goTo` + `offset` em `scrollToTarget`).
-- [ ] Erro no console ao redimensionar a janela com a home aberta: `ScrollTrigger.create` do `SiteFooter.vue` (onMatch do matchMedia) lê `end` de undefined.
+- [x] Erro no console ao redimensionar a janela com a home aberta (`ScrollTrigger.create` no onMatch do matchMedia do `SiteFooter.vue` lia `end` de undefined): os gatilhos do footer saíram do matchMedia (a pilha mobile/desktop é escolhida pela largura e o onResize a recria). Junto, o pin do Processo, recriado ao cruzar 1240px, ia para o fim da fila do refresh e contato/footer ficavam com a posição errada (footer não aparecia depois de redimensionar): `ScrollTrigger.sort()` no fim de cada matchMedia do `ProcessSection.vue`.
 - [ ] Textos definitivos do case da Resilience e link "Ver ao vivo" se houver.
 - [ ] Domínio próprio na Vercel (hoje `portifolio-sales-lake.vercel.app`).
 - [ ] Transição "imagem do card cresce até virar a primeira do case" (planejada, não feita; hoje é a cortina).
