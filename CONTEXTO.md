@@ -10,7 +10,7 @@ Landing page de portfólio pessoal do **Sávio Sales, web designer**, inspirada 
 
 **No ar**: https://portifolio-sales-lake.vercel.app (projeto Vercel `portifolio-sales`, time `creative-space`; o domínio `portifolio-sales.vercel.app` NÃO é o do projeto). Repositório: github.com/SavioSales76-dev/Portifolio-Sales.
 
-**Pronto**: header fixo (some ao descer, volta ao subir) + menu · hero · Sobre · faixa horizontal · Projetos (lista vertical em WebGL, 4 projetos) · Contato · footer revelado com física · páginas de case (`/projetos/resilience`, `/projetos/rastro` e `/projetos/pressets`) · perfis de movimento · ícones animados (lucide-animated portado).
+**Pronto**: header fixo (some ao descer, volta ao subir) + menu · hero · Sobre · faixa horizontal · Projetos (lista vertical em WebGL, 4 projetos) · Contato · footer revelado com física · páginas de case dos 4 projetos (`/projetos/resilience`, `rastro`, `lutra`, `pressets`) · perfis de movimento · ícones animados (lucide-animated portado).
 
 **Fluxo de trabalho combinado com o Sávio**
 - Trabalhar na branch `feat/projetos-lista-webgl` (é ela que está em produção). Commit a cada pedido, mensagens em português.
@@ -18,7 +18,7 @@ Landing page de portfólio pessoal do **Sávio Sales, web designer**, inspirada 
 - Localhost: `npm run dev` (porta 5173; 5174 se ocupada). Para medir desempenho real, build de produção: `npm run build` + `npx vite preview --port 4317` (a 4173 é de outro projeto do Sávio).
 - Medir fps no painel do navegador do app só vale com ele visível e em foco; oculto, ele roda a ~1 fps (e a 30 fps sem foco) — use a duração de tarefas longas ou cronometre as operações direto.
 
-**Próximo passo combinado**: case da **Lutra** (por último). Feitos em 2026-12-03: Rastro (sistema de gestão documental; 4 slides do guia + 4 telas desktop 16:10, Figma `EkNlXI9IkcTro1d91GQRta`) e Pressets (marca Sales; 6 slides do guia de marca + topo da home e da página de preset, Figma `Aa4otwxiM47PiWJgrauJIo`). Textos dos cases ainda são provisórios.
+**Próximo passo**: textos definitivos dos cases e os endereços dos sites (botão "Visitar site"), quando o Sávio mandar. Feitos em 2026-12-03: Lutra (marca e site de LUTs; capa 16:9 + 7 telas 16:10 do protótipo — landing, checkout Pix, compra aprovada, login, Minhas LUTs —, Figma `YlOWcPl7VZO6YbChIdpWZt`), Rastro (sistema de gestão documental; 4 slides do guia + 4 telas desktop 16:10, Figma `EkNlXI9IkcTro1d91GQRta`) e Pressets (marca Sales; 6 slides do guia de marca + topo da home e da página de preset, Figma `Aa4otwxiM47PiWJgrauJIo`). Textos dos cases ainda são provisórios.
 
 ---
 
@@ -265,7 +265,8 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 - [x] Página de case + case da Resilience (textos provisórios: descrição, ano 2026, função, entregáveis).
 - [x] Case da **Rastro** (textos provisórios; shape-tema ainda `quadrants` provisório).
 - [x] Case da **Pressets** (textos provisórios).
-- [ ] Case da Lutra.
+- [x] Case da **Lutra** (textos provisórios).
+- [ ] Índice da lista de Projetos (home): clicar em "03 Lutra" parou na Pressets num teste de 2026-12-03 — investigar.
 - [ ] Textos definitivos do case da Resilience e link "Ver ao vivo" se houver.
 - [ ] Domínio próprio na Vercel (hoje `portifolio-sales-lake.vercel.app`).
 - [ ] Transição "imagem do card cresce até virar a primeira do case" (planejada, não feita; hoje é a cortina).

@@ -103,12 +103,31 @@ export const PROJECTS = [
     tools: ['Marca', 'Site', 'E-commerce'],
     shape: 'halfmoons',
     gradient: 'lutra',
-    caseUrl: null,
+    caseUrl: '/projetos/lutra',
     media: {
       type: 'image',
       src: lutra1920,
       srcset: `${lutra960} 960w, ${lutra1920} 1920w`,
       alt: 'Capa da Lutra: campo dourado ao pôr do sol com o nome Lutra em serifa',
+    },
+    // Página do case (/projetos/lutra). Textos provisórios, a partir do guia de estilo e do protótipo.
+    // Capa em 16:9; telas do site em 16:10 (1440×900 no Figma, as mais altas recortadas).
+    case: {
+      description: 'Marca e site de pacotes de LUTs com cara de filme para criadores. Interface neutra em noite e off-white, para as imagens trazerem a cor, com checkout próprio por Pix ou cartão e acesso às LUTs por link mágico.',
+      year: '2026',
+      role: 'Marca e site',
+      deliverables: 'Logo, site, checkout e área do cliente',
+      url: null, // site ao vivo, quando houver
+      images: caseImages('lutra', [
+        'Capa da Lutra: campo dourado ao pôr do sol com o nome Lutra em serifa',
+        { alt: 'Hero do site: Film looks, made simple, sobre um campo ao pôr do sol', ratio: 16 / 10 },
+        { alt: 'Como funciona: baixe o pack, importe no editor e aplique, em três cartões', ratio: 16 / 10 },
+        { alt: 'Pacotes: Pack Inicial e Pack Completo, com preço e o que vem em cada um', ratio: 16 / 10 },
+        { alt: 'Checkout com Pix: dados do comprador e resumo do pedido', ratio: 16 / 10 },
+        { alt: 'Compra aprovada: Seu filme começa agora, numa sala de cinema', ratio: 16 / 10 },
+        { alt: 'Login por link mágico: entre na sua área Lutra com o e-mail', ratio: 16 / 10 },
+        { alt: 'Área do cliente: Minhas LUTs, com a prévia de cada look e o download', ratio: 16 / 10 },
+      ]),
     },
   },
   {
