@@ -118,12 +118,30 @@ export const PROJECTS = [
     tools: ['Identidade visual', 'Site', 'E-commerce'],
     shape: 'arcsS',
     gradient: 'pressets',
-    caseUrl: null,
+    caseUrl: '/projetos/pressets',
     media: {
       type: 'logo',
       background: '#17181a',
       logo: pressetsLogo,
       alt: 'Logotipo Sales, em pincel, da loja Pressets',
+    },
+    // Página do case (/projetos/pressets). Textos provisórios, a partir do guia da marca e do protótipo da loja.
+    case: {
+      description: 'Marca e loja de presets de guitarra prontos para pedaleira. A identidade nasce de uma assinatura escrita à mão, rápida e firme como a palheta atacando a corda, e vai do site às embalagens dos acessórios: fundo escuro de palco, laranja só nos destaques e uma compra direta, do preset ao download.',
+      year: '2026',
+      role: 'Identidade visual e web design',
+      deliverables: 'Logo, guia de marca, embalagens, site da loja (desktop, tablet e mobile) e painel admin',
+      url: null, // site ao vivo, quando houver
+      images: caseImages('pressets', [
+        'Capa do guia da marca Sales: a assinatura em prata sobre fundo escuro',
+        'O logotipo: a assinatura caligráfica Sales',
+        'Versões da marca: positiva, negativa, metálica e sobre laranja',
+        'Paleta de cores: Ink, Cream, Navy e Orange',
+        'Embalagens dos acessórios: palhetas e correia com a assinatura em prata',
+        'A marca no equipamento: case de pedaleira, fretwrap e capotraste',
+        'Home da loja: Chega de brigar com o knob',
+        'Página de um preset, com plataformas, preço e compra',
+      ]),
     },
   },
 ]
