@@ -79,10 +79,10 @@ export const PROJECTS = [
     // Página do case (/projetos/rastro). Textos provisórios, a partir do guia de estilo e das telas no Figma.
     // Slides do guia em 16:9; telas do sistema em 16:10 (1440×900 no Figma).
     case: {
-      description: 'Marca e interface de um sistema de gestão documental: cada documento com histórico, responsável e prazo. O símbolo é um documento no centro, cercado pelo que o organiza; o lima elétrico sobre o preto-oliva dá identidade, e as cores de estado deixam claro o que está em dia, perto de vencer ou vencido.',
+      description: 'Marca e interface de um sistema de gestão documental, com histórico, responsável e prazo em cada documento. O símbolo é um documento cercado pelo que o organiza, e as cores de estado mostram o que está em dia, a vencer ou vencido.',
       year: '2026',
-      role: 'Identidade visual e UI design',
-      deliverables: 'Logo, guia de estilo, telas do sistema (desktop, tablet e mobile), landing page e e-mails',
+      role: 'Marca e interface',
+      deliverables: 'Logo, guia, telas e landing page',
       url: null, // site ao vivo, quando houver
       images: caseImages('rastro', [
         'Capa do guia de estilo da Rastro: logotipo em lima sobre fundo verde-escuro',
@@ -127,10 +127,10 @@ export const PROJECTS = [
     },
     // Página do case (/projetos/pressets). Textos provisórios, a partir do guia da marca e do protótipo da loja.
     case: {
-      description: 'Marca e loja de presets de guitarra prontos para pedaleira. A identidade nasce de uma assinatura escrita à mão, rápida e firme como a palheta atacando a corda, e vai do site às embalagens dos acessórios: fundo escuro de palco, laranja só nos destaques e uma compra direta, do preset ao download.',
+      description: 'Marca e loja de presets de guitarra para pedaleira. A identidade nasce de uma assinatura escrita à mão, firme como a palheta atacando a corda, e vai do site às embalagens: fundo escuro de palco e laranja só nos destaques.',
       year: '2026',
-      role: 'Identidade visual e web design',
-      deliverables: 'Logo, guia de marca, embalagens, site da loja (desktop, tablet e mobile) e painel admin',
+      role: 'Marca e site',
+      deliverables: 'Logo, guia, embalagens e loja online',
       url: null, // site ao vivo, quando houver
       images: caseImages('pressets', [
         'Capa do guia da marca Sales: a assinatura em prata sobre fundo escuro',

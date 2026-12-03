@@ -457,6 +457,7 @@ onBeforeUnmount(() => {
 .case--gl .case__title { font-size: clamp(72px, min(9vw, 15svh), 168px); }
 .case--gl .case__gallery {
   position: relative;
+  margin-top: clamp(24px, 4svh, 48px); /* respiro entre o título e a faixa */
   margin-inline: calc(var(--gutter) * -1); /* faixa de borda a borda */
   cursor: grab;
   touch-action: pan-y;
@@ -470,7 +471,7 @@ onBeforeUnmount(() => {
   will-change: transform;
 }
 .case--gl .case__media {
-  height: clamp(220px, 38svh, 440px);
+  height: clamp(200px, 34svh, 400px); /* menor para caber o respiro acima da faixa */
   width: auto;
   flex: none;
   border-radius: 0;
