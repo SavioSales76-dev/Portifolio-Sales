@@ -292,12 +292,15 @@ onBeforeUnmount(() => {
           <div class="case__meta"><dt>Ano</dt><dd>{{ data.year }}</dd></div>
           <div class="case__meta"><dt>Função</dt><dd>{{ data.role }}</dd></div>
           <div class="case__meta"><dt>Entregáveis</dt><dd>{{ data.deliverables }}</dd></div>
-          <!-- Botão do site: na coluna da Função, logo abaixo dela. Sem `url` no projeto fica desativado ("Site em breve"). -->
+          <!-- Link do site: na coluna da Função, logo abaixo dela; mesmo formato dos links E-mail/Instagram
+               do menu (texto + seta, coral no hover). Sem `url` no projeto fica apagado ("Em breve"). -->
           <div class="case__meta case__meta--site">
-            <dt class="sr-only">Site</dt>
+            <dt>Site</dt>
             <dd>
-              <AppButton v-if="data.url" tone="dark" size="sm" label="Visitar site" icon="arrow-up-right" :href="data.url" target="_blank" />
-              <AppButton v-else tone="dark" size="sm" label="Site em breve" icon="arrow-up-right" disabled />
+              <a v-if="data.url" :href="data.url" target="_blank" rel="noopener" class="case__site">
+                Visitar site<Icon name="arrow-up-right" class="case__site-icon" />
+              </a>
+              <span v-else class="case__site is-disabled">Em breve</span>
             </dd>
           </div>
         </dl>
@@ -409,6 +412,20 @@ onBeforeUnmount(() => {
 }
 .case__meta dd { font-size: 16px; line-height: 1.35; }
 .case__meta--site { grid-column: 2; }
+/* igual aos links E-mail/Instagram do menu aberto (MenuPanel .info-link) */
+.case__site {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: clamp(18px, min(1.67vw, 2.7svh), 24px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  transition: color .3s var(--ease-out);
+}
+a.case__site:hover { color: var(--color-coral); }
+a.case__site:focus-visible { outline: 2px solid var(--color-coral); outline-offset: 4px; border-radius: var(--radius-min); }
+.case__site.is-disabled { color: var(--color-on-light-secondary); opacity: .6; }
+.case__site-icon { width: 20px; height: 20px; }
 .case__next-name { display: inline-flex; align-items: center; gap: 6px; }
 .case__link-icon { width: 16px; height: 16px; }
 
