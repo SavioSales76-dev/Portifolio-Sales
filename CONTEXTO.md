@@ -10,7 +10,7 @@ Landing page de portfólio pessoal do **Sávio Sales, web designer**, inspirada 
 
 **No ar**: https://portifolio-sales-lake.vercel.app (projeto Vercel `portifolio-sales`, time `creative-space`; o domínio `portifolio-sales.vercel.app` NÃO é o do projeto). Repositório: github.com/SavioSales76-dev/Portifolio-Sales.
 
-**Pronto**: header fixo (some ao descer, volta ao subir) + menu · hero · Sobre · faixa horizontal · Projetos (lista vertical em WebGL, 4 projetos) · Contato · footer revelado com física · página de case (`/projetos/resilience`, só a Resilience tem case) · perfis de movimento · ícones animados (lucide-animated portado).
+**Pronto**: header fixo (some ao descer, volta ao subir) + menu · hero · Sobre · faixa horizontal · Projetos (lista vertical em WebGL, 4 projetos) · Contato · footer revelado com física · páginas de case (`/projetos/resilience` e `/projetos/rastro`) · perfis de movimento · ícones animados (lucide-animated portado).
 
 **Fluxo de trabalho combinado com o Sávio**
 - Trabalhar na branch `feat/projetos-lista-webgl` (é ela que está em produção). Commit a cada pedido, mensagens em português.
@@ -18,7 +18,7 @@ Landing page de portfólio pessoal do **Sávio Sales, web designer**, inspirada 
 - Localhost: `npm run dev` (porta 5173; 5174 se ocupada). Para medir desempenho real, build de produção: `npm run build` + `npx vite preview --port 4317` (a 4173 é de outro projeto do Sávio).
 - Medir fps no painel do navegador do app só vale com ele visível e em foco; oculto, ele roda a ~1 fps (e a 30 fps sem foco) — use a duração de tarefas longas ou cronometre as operações direto.
 
-**Próximo passo combinado**: case da **Rastro** (Figma `EkNlXI9IkcTro1d91GQRta` — páginas style, ui, desktop/tablet/mobile-prototype, landing-prototype, email-templates). Depois Lutra e Pressets. Textos do case da Resilience ainda são provisórios.
+**Próximo passo combinado**: cases da **Lutra** e da **Pressets**. Case da Rastro feito em 2026-12-03 (sistema de gestão documental; 4 slides do guia de estilo + 4 telas desktop 16:10, Figma `EkNlXI9IkcTro1d91GQRta`). Textos dos cases da Resilience e da Rastro ainda são provisórios.
 
 ---
 
@@ -210,7 +210,8 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 > - Para um novo case: exportar as imagens para `src/assets/projects/<id>/` e preencher `case` no projeto (descrição, ano, função, entregáveis, url, alts).
 > - Faixa **infinita**: cada imagem anda sozinha e reaparece do outro lado fora da tela; contador segue a imagem da frente (01 → 08 → 01). Poucas imagens se repetem (cópias `aria-hidden`).
 > - Botão **"Voltar aos projetos"** (canto superior esquerdo): volta no histórico se veio da home (posição exata restaurada), senão vai para `/#projetos`.
-> - Imagens do case: exportadas do Figma com `get_screenshot` (1920) e convertidas com **ffmpeg** para WebP 960/1920 (`-c:v libwebp -quality 82`). Não há Pillow/cwebp na máquina.
+> - Imagens do case: exportadas do Figma com `get_screenshot` (1920) e convertidas com **ffmpeg** para WebP 960/1920 (`-c:v libwebp -quality 82`). Não há Pillow/cwebp na máquina. O `get_screenshot` não amplia além do tamanho do frame: telas de 1440 foram ampliadas para 1920 com `scale=1920:-1:flags=lanczos`.
+> - Proporção por imagem: em `caseImages(id, alts)` cada item pode ser `{ alt, ratio }` (padrão 16:9). A Rastro usa 16:10 nas telas do sistema.
 
 ### 5.6 Contato (fundo escuro) — "cortina"
 > **Redesenhado em 2026-11-28** (Figma "Contato — redesenho (cabe em 1 tela)" + nota; componente "Contato / Canal" na página ui). Implementado em `src/components/sections/ContactSection.vue`, canais em `CHANNELS` (`src/data/site.js`). **Os cards abaixo foram substituídos por uma lista de canais** — o texto a seguir descreve a versão antiga.
@@ -260,7 +261,8 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 ## 7. Pendências
 - [ ] E-mail, WhatsApp e @ do Instagram reais (hoje: `seu@email.com`, `+55 (00) 00000-0000`).
 - [x] Página de case + case da Resilience (textos provisórios: descrição, ano 2026, função, entregáveis).
-- [ ] Cases de **Rastro** (próximo), Lutra e Pressets; descrição, tags e shape-tema do Rastro.
+- [x] Case da **Rastro** (textos provisórios; shape-tema ainda `quadrants` provisório).
+- [ ] Cases de Lutra e Pressets.
 - [ ] Textos definitivos do case da Resilience e link "Ver ao vivo" se houver.
 - [ ] Domínio próprio na Vercel (hoje `portifolio-sales-lake.vercel.app`).
 - [ ] Transição "imagem do card cresce até virar a primeira do case" (planejada, não feita; hoje é a cortina).
