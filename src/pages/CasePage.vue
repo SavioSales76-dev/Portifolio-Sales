@@ -53,38 +53,67 @@ const track = ref(null)
 const canvas = ref(null)
 const figures = ref([])
 const glMode = ref(false)
+// Cada (re)início do WebGL ganha um canvas novo (glKey) e um número de sessão: um contexto
+// descartado não pode ser reaproveitado, e um carregamento antigo que termine atrasado é jogado fora.
+const glKey = ref(0)
+let session = 0
 const active = ref(0)
 
 let gl = null
 let split = null
 let ctx = null
 let mqDesktop = null
-// faixa: posição alvo e atual (px), arrasto
+// Faixa infinita: cada imagem anda sozinha (transform próprio) e, ao sair pela esquerda,
+// reaparece depois da última, fora da tela (e vice-versa). Sem limite de rolagem.
+// Com poucas imagens a sequência se repete (cópias escondidas de leitores de tela), para sempre
+// haver imagem sobrando dos dois lados da tela durante a volta.
+const loopImages = computed(() => {
+  const imgs = data.value.images
+  const n = imgs.length
+  const copies = glMode.value ? Math.max(1, Math.ceil(6 / n)) : 1
+  return Array.from({ length: n * copies }, (_, j) => ({ ...imgs[j % n], key: j, idx: j % n, copy: j >= n }))
+})
+
 let target = 0
 let current = 0
-let max = 0
 let drag = null
+let bases = [] // posição de cada imagem no layout (px, sem transform)
+let widths = []
+let period = 1 // largura de uma volta completa (todas as imagens + espaços)
+let step = 400 // uma imagem + espaço (setas do teclado)
 
 function measure() {
-  if (!track.value) return
-  max = Math.max(0, track.value.scrollWidth - window.innerWidth)
-  target = gsap.utils.clamp(0, max, target)
+  const figs = figures.value
+  if (!figs.length) return
+  bases = figs.map((f) => f.offsetLeft)
+  widths = figs.map((f) => f.offsetWidth)
+  const gap = parseFloat(getComputedStyle(track.value).columnGap) || 0
+  const last = figs.length - 1
+  period = bases[last] + widths[last] + gap - bases[0]
+  step = widths[0] + gap
+  if (import.meta.env.DEV) window.__caseStrip = { bases, widths, period, step }
 }
 
 function tick() {
   const prev = current
   current += (target - current) * 0.085
   if (Math.abs(target - current) < 0.05) current = target
-  track.value.style.transform = `translate3d(${-current}px, 0, 0)`
+  // posiciona cada imagem na volta; a troca de lado acontece fora da tela
+  let best = 0
+  let bestD = Infinity
+  figures.value.forEach((f, i) => {
+    const lo = -(widths[i] + 24) // passou inteira pela borda esquerda
+    const x = ((((bases[i] - current) - lo) % period) + period) % period + lo
+    f.style.transform = `translate3d(${x - bases[i]}px, 0, 0)`
+    const d = Math.abs(x - bases[0]) // a que ocupa o lugar da 1ª (rente à margem)
+    if (d < bestD) { bestD = d; best = i }
+  })
   gl?.render(current - prev)
-  // contador pelo progresso da faixa: começa na 1ª imagem e termina na última
-  // (sem ler o layout a cada quadro)
-  const n = figures.value.length
-  active.value = max > 0 ? Math.round((current / max) * (n - 1)) : 0
+  active.value = loopImages.value[best]?.idx ?? 0 // contador: a imagem que está na frente
 }
 
 function onWheel(e) {
-  target = gsap.utils.clamp(0, max, target + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 1.1)
+  target += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 1.1
 }
 function onPointerDown(e) {
   if (e.button !== 0) return
@@ -94,7 +123,7 @@ function onPointerDown(e) {
 }
 function onPointerMove(e) {
   if (!drag) return
-  target = gsap.utils.clamp(0, max, drag.start - (e.clientX - drag.x) * 1.4)
+  target = drag.start - (e.clientX - drag.x) * 1.4
 }
 function onPointerUp() {
   drag = null
@@ -102,25 +131,30 @@ function onPointerUp() {
 }
 function onKey(e) {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
-  const f = figures.value[0]
-  const step = f ? f.offsetWidth + parseFloat(getComputedStyle(track.value).columnGap || 0) : 400
-  target = gsap.utils.clamp(0, max, target + (e.key === 'ArrowRight' ? step : -step))
+  target += e.key === 'ArrowRight' ? step : -step
 }
 function onResize() {
   measure()
   gl?.resize()
 }
 
-async function startGL() {
+async function startGL(token) {
+  let mine = null
   try {
-    gl = new ProjectsGL(
+    mine = gl = new ProjectsGL(
       canvas.value,
-      data.value.images.map((img, i) => ({ el: figures.value[i], media: { type: 'image', src: img.src } })),
+      loopImages.value.map((img, i) => ({ el: figures.value[i], media: { type: 'image', src: img.src } })),
       { horizontal: true, radius: 16, stretch: 0.22, drag: 36, curve: 90, crt: 8 },
     )
-    await gl.ready
-    if (!alive()) { gl.destroy(); gl = null; return } // saiu da página enquanto carregava
+    await mine.ready
+    // saiu da página, ou o modo foi refeito (ex.: janela redimensionada) enquanto carregava
+    if (!alive() || token !== session) {
+      if (gl === mine) gl = null
+      mine.destroy()
+      return
+    }
   } catch (err) {
+    if (token !== session) return
     if (import.meta.env.DEV) console.warn('[CasePage] WebGL indisponível, usando a grade de imagens.', err)
     gl?.destroy()
     gl = null
@@ -141,29 +175,34 @@ function onContextLost(e) {
   glMode.value = false
 }
 function stopGL() {
+  session++
   gsap.ticker.remove(tick)
   window.removeEventListener('wheel', onWheel)
   window.removeEventListener('keydown', onKey)
   // descarte intencional: tira o aviso de "contexto perdido" antes
   canvas.value?.removeEventListener('webglcontextlost', onContextLost)
-  gl?.destroy()
-  gl = null
+  if (gl) {
+    gl.destroy()
+    gl = null
+    glKey.value++ // o canvas com o contexto descartado sai; o próximo início usa um novo
+  }
   root.value?.classList.remove('case--gl-ready')
-  if (track.value) track.value.style.transform = ''
+  figures.value.forEach((f) => { f.style.transform = '' })
 }
 
 async function setupMode() {
   stopGL()
+  const token = session
   const wantGL = !isReduced && mqDesktop.matches && supportsWebGL()
   glMode.value = wantGL
   await nextTick()
-  if (!wantGL) return
+  if (!wantGL || token !== session) return
   target = current = 0
   measure()
   window.addEventListener('wheel', onWheel, { passive: true })
   window.addEventListener('keydown', onKey)
   gsap.ticker.add(tick)
-  await startGL()
+  await startGL(token)
 }
 
 function intro() {
@@ -203,7 +242,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="root" class="case" :class="{ 'case--gl': glMode }" data-header-tone="light">
     <SiteHeader />
-    <canvas v-if="glMode" ref="canvas" class="case__canvas" aria-hidden="true" />
+    <canvas v-if="glMode" :key="glKey" ref="canvas" class="case__canvas" aria-hidden="true" />
 
     <article class="case__inner" :aria-labelledby="`case-title-${project.id}`">
       <div data-anim="case-fade" class="case__back">
@@ -228,13 +267,14 @@ onBeforeUnmount(() => {
       >
         <div ref="track" class="case__track">
           <figure
-            v-for="(img, i) in data.images"
-            :key="img.src"
+            v-for="img in loopImages"
+            :key="img.key"
             ref="figures"
             class="case__media"
             :style="{ '--ar': img.ratio }"
+            :aria-hidden="img.copy ? 'true' : undefined"
           >
-            <img :src="img.src" :srcset="img.srcset" sizes="(min-width: 1240px) 60vw, (min-width: 768px) 50vw, 100vw" :alt="img.alt" :loading="i < 2 ? 'eager' : 'lazy'" decoding="async" draggable="false" />
+            <img :src="img.src" :srcset="img.srcset" sizes="(min-width: 1240px) 60vw, (min-width: 768px) 50vw, 100vw" :alt="img.copy ? '' : img.alt" :loading="img.key < 2 ? 'eager' : 'lazy'" decoding="async" draggable="false" />
           </figure>
         </div>
         <div v-if="glMode" data-anim="case-fade" class="case__progress" aria-hidden="true">
