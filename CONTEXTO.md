@@ -208,7 +208,7 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 > - Desktop ≥1240px com WebGL: uma tela — título grande, faixa horizontal (roda do mouse, arrasto, setas) desenhada pelo `ProjectsGL` em modo `horizontal`, contador, e no rodapé descrição · ficha (ano, função, entregáveis, site) · próximo projeto com case. Senão: página que rola com texto e grade de imagens.
 > - Troca de página com cortina em gradiente (App.vue). Voltar do case restaura a posição da home; links `#seção` a partir do case levam para a home.
 > - Para um novo case: exportar as imagens para `src/assets/projects/<id>/` e preencher `case` no projeto (descrição, ano, função, entregáveis, url, alts).
-> - Botão **"Visitar site ↗"** na ficha, logo abaixo de "Função" (nova aba). Só aparece quando o `case.url` do projeto está preenchido — os sites ainda vão ser hospedados; o Sávio manda os endereços depois.
+> - Botão **"Visitar site ↗"** na ficha, logo abaixo de "Função" (nova aba). Sem `case.url` aparece desativado ("Site em breve") — os sites ainda vão ser hospedados; o Sávio manda os endereços depois.
 > - Faixa **infinita**: cada imagem anda sozinha e reaparece do outro lado fora da tela; contador segue a imagem da frente (01 → 08 → 01). Poucas imagens se repetem (cópias `aria-hidden`).
 > - Botão **"Voltar aos projetos"** (canto superior esquerdo): volta no histórico se veio da home (posição exata restaurada), senão vai para `/#projetos`.
 > - Imagens do case: exportadas do Figma com `get_screenshot` (1920) e convertidas com **ffmpeg** para WebP 960/1920 (`-c:v libwebp -quality 82`). Não há Pillow/cwebp na máquina. O `get_screenshot` não amplia além do tamanho do frame: telas de 1440 foram ampliadas para 1920 com `scale=1920:-1:flags=lanczos`.

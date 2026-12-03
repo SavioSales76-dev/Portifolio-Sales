@@ -292,10 +292,13 @@ onBeforeUnmount(() => {
           <div class="case__meta"><dt>Ano</dt><dd>{{ data.year }}</dd></div>
           <div class="case__meta"><dt>Função</dt><dd>{{ data.role }}</dd></div>
           <div class="case__meta"><dt>Entregáveis</dt><dd>{{ data.deliverables }}</dd></div>
-          <!-- Botão do site: na coluna da Função, logo abaixo dela; só aparece com `url` preenchido no projeto -->
-          <div v-if="data.url" class="case__meta case__meta--site">
+          <!-- Botão do site: na coluna da Função, logo abaixo dela. Sem `url` no projeto fica desativado ("Site em breve"). -->
+          <div class="case__meta case__meta--site">
             <dt class="sr-only">Site</dt>
-            <dd><AppButton tone="dark" size="sm" label="Visitar site" icon="arrow-up-right" :href="data.url" target="_blank" /></dd>
+            <dd>
+              <AppButton v-if="data.url" tone="dark" size="sm" label="Visitar site" icon="arrow-up-right" :href="data.url" target="_blank" />
+              <AppButton v-else tone="dark" size="sm" label="Site em breve" icon="arrow-up-right" disabled />
+            </dd>
           </div>
         </dl>
 
