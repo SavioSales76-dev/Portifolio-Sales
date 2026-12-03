@@ -15,7 +15,7 @@ import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap'
 import { scrollToTarget } from '@/lib/scroll'
 import { createShapePile } from '@/lib/shapePile'
 import { allowHeavy } from '@/lib/motion'
-import { afterIntro } from '@/lib/idle'
+import { afterIntro, idle } from '@/lib/idle'
 import { CONTACT, NAV, whatsappUrl } from '@/data/site'
 import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
@@ -139,6 +139,10 @@ onMounted(async () => {
   await document.fonts.ready
   if (!alive()) return
   await afterIntro(spacer.value) // divisão do wordmark e física depois da entrada da hero
+  if (!alive()) return
+  // e num momento ocioso próprio, separado do início do WebGL dos projetos (que sai no mesmo instante)
+  await new Promise((r) => setTimeout(r, 120))
+  await idle(1200)
   if (!alive()) return
   const reduce = isReduced
   // divide antes de medir: separadas em letras, o kerning muda a largura

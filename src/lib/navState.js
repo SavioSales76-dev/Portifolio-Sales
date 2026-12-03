@@ -10,3 +10,17 @@ export function takeHomeScroll() {
   homeScroll = null
   return y
 }
+
+// Fim da troca de página (cortina descendo). Trabalho pesado ao abrir uma página (WebGL) espera
+// isto para não engasgar a cortina. Fora de uma troca, já está resolvido.
+let transition = Promise.resolve()
+let settleTransition = null
+export function beginTransition() {
+  if (settleTransition) return
+  transition = new Promise((r) => { settleTransition = r })
+}
+export function endTransition() {
+  settleTransition?.()
+  settleTransition = null
+}
+export const afterTransition = () => transition

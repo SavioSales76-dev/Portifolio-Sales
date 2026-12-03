@@ -15,6 +15,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import ProjectMark from '@/components/ui/ProjectMark.vue'
 import { isReduced } from '@/lib/motion'
 import { afterIntro } from '@/lib/idle'
+import { afterTransition } from '@/lib/navState'
 import { useRouter } from 'vue-router'
 
 const N = PROJECTS.length
@@ -286,12 +287,17 @@ onMounted(async () => {
 
   // WebGL (shaders + texturas) só depois da entrada da hero, para não travar a animação
   await afterIntro(root.value)
+  await afterTransition() // voltando de um case: depois de a cortina descer
   if (!alive()) return
   await initGL()
   if (!alive()) return
-  if (!gl) domFallback(true)
   window.addEventListener('resize', onResize)
-  ScrollTrigger.refresh()
+  // o WebGL não muda o layout: recalcular todas as animações de rolagem aqui (dezenas de ms)
+  // só é preciso no caminho sem WebGL, que cria gatilhos novos
+  if (!gl) {
+    domFallback(true)
+    ScrollTrigger.refresh()
+  }
 })
 
 onBeforeUnmount(() => {

@@ -8,6 +8,7 @@ import { gsap, ScrollTrigger } from '@/lib/gsap'
 import { isReduced } from '@/lib/motion'
 import ShapeTrail from '@/components/ui/ShapeTrail.vue'
 import { getLenis } from '@/lib/scroll'
+import { beginTransition, endTransition } from '@/lib/navState'
 
 const router = useRouter()
 const route = useRoute()
@@ -38,6 +39,7 @@ function cover() {
 }
 const removeGuard = router.beforeEach(async (to, from) => {
   if (!from.name || to.path === from.path || isReduced) return // 1º carregamento / só o #hash
+  beginTransition()
   await cover()
   covered = true
 })
@@ -46,7 +48,7 @@ const removeGuard = router.beforeEach(async (to, from) => {
 const removeAfter = router.afterEach((to, from, failure) => {
   if (covered && (failure || to.path === from.path)) {
     covered = false
-    gsap.to(curtain.value, { scaleY: 0, duration: 0.5, ease: 'power4.inOut', overwrite: true })
+    gsap.to(curtain.value, { scaleY: 0, duration: 0.5, ease: 'power4.inOut', overwrite: true, onComplete: endTransition })
   }
 })
 
@@ -64,10 +66,11 @@ function onEnter(_el, done) {
   try { ScrollTrigger.refresh() } catch (err) { if (import.meta.env.DEV) console.warn('[App] ScrollTrigger.refresh falhou', err) }
   if (!covered) {
     gsap.set(curtain.value, { scaleY: 0 })
+    endTransition()
     return done()
   }
   covered = false
-  gsap.fromTo(curtain.value, { scaleY: 1, transformOrigin: '50% 0%' }, { scaleY: 0, duration: 0.7, ease: 'power4.inOut', delay: 0.05, overwrite: true, onComplete: done })
+  gsap.fromTo(curtain.value, { scaleY: 1, transformOrigin: '50% 0%' }, { scaleY: 0, duration: 0.7, ease: 'power4.inOut', delay: 0.05, overwrite: true, onComplete: () => { endTransition(); done() } })
 }
 
 onMounted(() => document.addEventListener('click', onDocClick))

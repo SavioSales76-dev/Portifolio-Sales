@@ -10,6 +10,7 @@
  * animação para aparecer).
  */
 import { useAlive } from '@/lib/alive'
+import { afterTransition } from '@/lib/navState'
 import { computed, onMounted, onBeforeUnmount, ref, nextTick } from 'vue'
 import { gsap, SplitText } from '@/lib/gsap'
 import { isReduced } from '@/lib/motion'
@@ -202,14 +203,22 @@ async function setupMode() {
   window.addEventListener('wheel', onWheel, { passive: true })
   window.addEventListener('keydown', onKey)
   gsap.ticker.add(tick)
+  await afterTransition() // WebGL (shader + texturas) só depois de a cortina descer
+  await introDone // …e da entrada do título
+  if (token !== session || !alive()) return
   await startGL(token)
 }
 
+// Fim da entrada do título: o WebGL (criação ~40ms, não dá para dividir) espera por ela para não
+// engasgar a subida das letras. Teto de 2s.
+let introDone = Promise.resolve()
 function intro() {
   if (isReduced) return
+  let finish
+  introDone = Promise.race([new Promise((r) => { finish = r }), new Promise((r) => setTimeout(r, 2000))])
   split = SplitText.create(titleEl.value, { type: 'chars', tag: 'span', charsClass: 'split-char', mask: 'chars' })
   ctx = gsap.context(() => {
-    gsap.timeline({ defaults: { ease: 'power4.out' } })
+    gsap.timeline({ defaults: { ease: 'power4.out' }, onComplete: () => finish() })
       .from(split.chars, { yPercent: 110, duration: 1.1, stagger: 0.035 }, 0.1)
       .from('[data-anim="case-fade"]', { y: 24, opacity: 0, duration: 0.9, stagger: 0.08 }, 0.5)
   }, root.value)

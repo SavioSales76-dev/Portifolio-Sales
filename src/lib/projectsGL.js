@@ -112,7 +112,7 @@ const fragment = /* glsl */ `
 `
 
 // Desenha um card "logo" (fundo da marca + logo centralizado) num canvas 2D → textura.
-async function logoCanvas({ background, logo, logoWidth = 0.615 }, w = 1540, h = 1000) {
+async function logoCanvas({ background, logo, logoWidth = 0.615 }, w = 1540, h = Math.round(w * 0.65)) {
   const img = new Image()
   img.src = logo
   await img.decode()
@@ -133,6 +133,24 @@ async function loadImage(src) {
   img.src = src
   await img.decode()
   return img
+}
+
+// Imagem já no tamanho em que aparece na tela (largura em px reais). Baixa e redimensiona FORA da
+// thread principal (createImageBitmap); a textura menor sobe para a GPU em ~1/3 do tempo de uma de
+// 1920px. ImageBitmap ignora o flipY do WebGL, então a imagem já vem invertida. Sem suporte: <img>.
+async function loadImageSized(src, width) {
+  try {
+    if (typeof createImageBitmap !== 'function') throw new Error('sem createImageBitmap')
+    const blob = await (await fetch(src)).blob()
+    const full = await createImageBitmap(blob)
+    const w = Math.min(full.width, Math.max(320, Math.round(width)))
+    const h = Math.round((w * full.height) / full.width)
+    const bmp = await createImageBitmap(full, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high', imageOrientation: 'flipY' })
+    full.close?.()
+    return bmp
+  } catch {
+    return loadImage(src)
+  }
 }
 
 export function supportsWebGL() {
@@ -167,20 +185,16 @@ export class ProjectsGL {
     this.scene = new Transform()
     this.geometry = new Plane(this.gl, { widthSegments: 32, heightSegments: 32 })
     this.velocity = 0
-    this.items = items.map((item) => this.createItem(item))
-    this.ready = Promise.all(this.items.map((i) => i.loaded))
-    this.resize()
-  }
-
-  createItem({ el, media }) {
-    const texture = new Texture(this.gl, { generateMipmaps: false })
-    const program = new Program(this.gl, {
+    // UM programa (shader) para todas as imagens: compilar um por imagem custava dezenas de ms
+    // de uma vez. Cada imagem guarda os próprios valores (textura, tamanhos, entrada, hover) e os
+    // copia para o programa logo antes de ser desenhada (onBeforeRender).
+    this.program = new Program(this.gl, {
       vertex,
       fragment,
       transparent: true,
       depthTest: false,
       uniforms: {
-        tMap: { value: texture },
+        tMap: { value: null },
         uImageSize: { value: [16, 9] },
         uPlaneSize: { value: [1, 1] },
         uViewport: { value: [1, 1] },
@@ -195,14 +209,52 @@ export class ProjectsGL {
         uHorizontal: { value: this.opts.horizontal ? 1 : 0 },
       },
     })
-    const mesh = new Mesh(this.gl, { geometry: this.geometry, program })
+    this.uploads = Promise.resolve()
+    this.items = items.map((item) => this.createItem(item))
+    this.ready = Promise.all(this.items.map((i) => i.loaded))
+    this.resize()
+  }
+
+  createItem({ el, media }) {
+    const texture = new Texture(this.gl, { generateMipmaps: false })
+    // valores desta imagem (as animações de entrada/hover mexem aqui: item.uniforms.uProgress…)
+    const uniforms = {
+      tMap: { value: texture },
+      uImageSize: { value: [16, 9] },
+      uPlaneSize: { value: [1, 1] },
+      uProgress: { value: 0 },
+      uHover: { value: 0 },
+    }
+    const mesh = new Mesh(this.gl, { geometry: this.geometry, program: this.program })
+    mesh.onBeforeRender(() => {
+      const u = this.program.uniforms
+      u.tMap.value = uniforms.tMap.value
+      u.uImageSize.value = uniforms.uImageSize.value
+      u.uPlaneSize.value = uniforms.uPlaneSize.value
+      u.uProgress.value = uniforms.uProgress.value
+      u.uHover.value = uniforms.uHover.value
+    })
     mesh.setParent(this.scene)
 
-    const loaded = (media.type === 'logo' ? logoCanvas(media) : loadImage(media.src)).then((src) => {
-      texture.image = src
-      program.uniforms.uImageSize.value = [src.width || src.naturalWidth, src.height || src.naturalHeight]
+    // Envio para a GPU uma textura por quadro (em fila), assim que cada imagem fica pronta —
+    // e não todas juntas no primeiro desenho, que travava a tela.
+    // tamanho exibido em px reais (com o dpr do renderer), para não subir textura maior que a tela
+    const shown = Math.ceil(el.getBoundingClientRect().width * this.renderer.dpr) || 1200
+    const source = media.type === 'logo'
+      ? logoCanvas(media, Math.min(1540, Math.max(480, shown)))
+      : loadImageSized(media.src, shown)
+    const loaded = source.then((src) => {
+      this.uploads = this.uploads.then(() => new Promise((resolve) => {
+        requestAnimationFrame(() => {
+          texture.image = src
+          texture.update()
+          uniforms.uImageSize.value = [src.width || src.naturalWidth, src.height || src.naturalHeight]
+          resolve()
+        })
+      }))
+      return this.uploads
     })
-    return { el, mesh, program, uniforms: program.uniforms, loaded }
+    return { el, mesh, uniforms, loaded }
   }
 
   resize() {
@@ -213,7 +265,7 @@ export class ProjectsGL {
     // 1 unidade = 1px no plano z = 0
     const fov = (this.camera.fov * Math.PI) / 180
     this.camera.position.z = this.height / 2 / Math.tan(fov / 2)
-    this.items.forEach((i) => { i.uniforms.uViewport.value = [this.width, this.height] })
+    this.program.uniforms.uViewport.value = [this.width, this.height]
   }
 
   // velocity: px/quadro do movimento (scroll da lista, ou deslocamento da faixa no case)
@@ -229,8 +281,8 @@ export class ProjectsGL {
         0,
       )
       item.uniforms.uPlaneSize.value = [r.width, r.height]
-      item.uniforms.uVelocity.value = this.velocity
     }
+    this.program.uniforms.uVelocity.value = this.velocity
     this.renderer.render({ scene: this.scene, camera: this.camera })
   }
 
