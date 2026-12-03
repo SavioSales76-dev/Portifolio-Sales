@@ -209,7 +209,6 @@ export class ProjectsGL {
         uHorizontal: { value: this.opts.horizontal ? 1 : 0 },
       },
     })
-    this.uploads = Promise.resolve()
     this.items = items.map((item) => this.createItem(item))
     this.ready = Promise.all(this.items.map((i) => i.loaded))
     this.resize()
@@ -236,23 +235,17 @@ export class ProjectsGL {
     })
     mesh.setParent(this.scene)
 
-    // Envio para a GPU uma textura por quadro (em fila), assim que cada imagem fica pronta —
-    // e não todas juntas no primeiro desenho, que travava a tela.
+    // Envio para a GPU assim que cada imagem fica pronta (já no tamanho exibido: ~2ms cada). Elas
+    // chegam espalhadas — e não todas juntas no primeiro desenho, que travava a tela.
     // tamanho exibido em px reais (com o dpr do renderer), para não subir textura maior que a tela
     const shown = Math.ceil(el.getBoundingClientRect().width * this.renderer.dpr) || 1200
     const source = media.type === 'logo'
       ? logoCanvas(media, Math.min(1540, Math.max(480, shown)))
       : loadImageSized(media.src, shown)
     const loaded = source.then((src) => {
-      this.uploads = this.uploads.then(() => new Promise((resolve) => {
-        requestAnimationFrame(() => {
-          texture.image = src
-          texture.update()
-          uniforms.uImageSize.value = [src.width || src.naturalWidth, src.height || src.naturalHeight]
-          resolve()
-        })
-      }))
-      return this.uploads
+      texture.image = src
+      texture.update()
+      uniforms.uImageSize.value = [src.width || src.naturalWidth, src.height || src.naturalHeight]
     })
     return { el, mesh, uniforms, loaded }
   }

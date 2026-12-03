@@ -10,7 +10,6 @@
  * animação para aparecer).
  */
 import { useAlive } from '@/lib/alive'
-import { afterTransition } from '@/lib/navState'
 import { computed, onMounted, onBeforeUnmount, ref, nextTick } from 'vue'
 import { gsap, SplitText } from '@/lib/gsap'
 import { isReduced } from '@/lib/motion'
@@ -203,22 +202,14 @@ async function setupMode() {
   window.addEventListener('wheel', onWheel, { passive: true })
   window.addEventListener('keydown', onKey)
   gsap.ticker.add(tick)
-  await afterTransition() // WebGL (shader + texturas) só depois de a cortina descer
-  await introDone // …e da entrada do título
-  if (token !== session || !alive()) return
   await startGL(token)
 }
 
-// Fim da entrada do título: o WebGL (criação ~40ms, não dá para dividir) espera por ela para não
-// engasgar a subida das letras. Teto de 2s.
-let introDone = Promise.resolve()
 function intro() {
   if (isReduced) return
-  let finish
-  introDone = Promise.race([new Promise((r) => { finish = r }), new Promise((r) => setTimeout(r, 2000))])
   split = SplitText.create(titleEl.value, { type: 'chars', tag: 'span', charsClass: 'split-char', mask: 'chars' })
   ctx = gsap.context(() => {
-    gsap.timeline({ defaults: { ease: 'power4.out' }, onComplete: () => finish() })
+    gsap.timeline({ defaults: { ease: 'power4.out' } })
       .from(split.chars, { yPercent: 110, duration: 1.1, stagger: 0.035 }, 0.1)
       .from('[data-anim="case-fade"]', { y: 24, opacity: 0, duration: 0.9, stagger: 0.08 }, 0.5)
   }, root.value)
@@ -234,6 +225,8 @@ onMounted(async () => {
   window.addEventListener('resize', onResize)
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])
   if (!alive()) return
+  // intro() só agenda a animação; a criação do WebGL (setupMode, ~40ms) roda antes do primeiro
+  // quadro dela — atrasa o início em ~40ms em vez de engasgar no meio
   intro()
   await setupMode()
   if (!alive()) return
@@ -483,8 +476,10 @@ onBeforeUnmount(() => {
   border-radius: 0;
   background: none;
 }
-/* o WebGL desenha as imagens; as do DOM ficam invisíveis (mas existem para leitores de tela) */
-.case--gl-ready .case__media img { opacity: 0; }
+/* o WebGL desenha as imagens; as do DOM ficam invisíveis desde o início (sem "some e reaparece"
+   quando o WebGL fica pronto). Continuam existindo para leitores de tela; sem WebGL, glMode cai e
+   elas aparecem. */
+.case--gl .case__media img { opacity: 0; }
 .case__progress {
   display: flex;
   justify-content: space-between;

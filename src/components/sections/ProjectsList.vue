@@ -15,7 +15,6 @@ import AppButton from '@/components/ui/AppButton.vue'
 import ProjectMark from '@/components/ui/ProjectMark.vue'
 import { isReduced } from '@/lib/motion'
 import { afterIntro } from '@/lib/idle'
-import { afterTransition } from '@/lib/navState'
 import { useRouter } from 'vue-router'
 
 const N = PROJECTS.length
@@ -287,7 +286,6 @@ onMounted(async () => {
 
   // WebGL (shaders + texturas) só depois da entrada da hero, para não travar a animação
   await afterIntro(root.value)
-  await afterTransition() // voltando de um case: depois de a cortina descer
   if (!alive()) return
   await initGL()
   if (!alive()) return
