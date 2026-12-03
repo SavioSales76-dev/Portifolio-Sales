@@ -292,9 +292,10 @@ onBeforeUnmount(() => {
           <div class="case__meta"><dt>Ano</dt><dd>{{ data.year }}</dd></div>
           <div class="case__meta"><dt>Função</dt><dd>{{ data.role }}</dd></div>
           <div class="case__meta"><dt>Entregáveis</dt><dd>{{ data.deliverables }}</dd></div>
-          <div v-if="data.url" class="case__meta">
-            <dt>Site</dt>
-            <dd><a :href="data.url" target="_blank" rel="noopener" class="case__link">Ver ao vivo<Icon name="arrow-up-right" class="case__link-icon" /></a></dd>
+          <!-- Botão do site: na coluna da Função, logo abaixo dela; só aparece com `url` preenchido no projeto -->
+          <div v-if="data.url" class="case__meta case__meta--site">
+            <dt class="sr-only">Site</dt>
+            <dd><AppButton tone="dark" size="sm" label="Visitar site" icon="arrow-up-right" :href="data.url" target="_blank" /></dd>
           </div>
         </dl>
 
@@ -404,7 +405,8 @@ onBeforeUnmount(() => {
   color: var(--color-on-light-secondary);
 }
 .case__meta dd { font-size: 16px; line-height: 1.35; }
-.case__link, .case__next-name { display: inline-flex; align-items: center; gap: 6px; }
+.case__meta--site { grid-column: 2; }
+.case__next-name { display: inline-flex; align-items: center; gap: 6px; }
 .case__link-icon { width: 16px; height: 16px; }
 
 .case__next {
