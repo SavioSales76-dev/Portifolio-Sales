@@ -6,6 +6,22 @@ Landing page de portfólio pessoal do **Sávio Sales, web designer**, inspirada 
 
 ---
 
+## 0. Estado atual e como trabalhar (atualizado em 2026-12-03)
+
+**No ar**: https://portifolio-sales-lake.vercel.app (projeto Vercel `portifolio-sales`, time `creative-space`; o domínio `portifolio-sales.vercel.app` NÃO é o do projeto). Repositório: github.com/SavioSales76-dev/Portifolio-Sales.
+
+**Pronto**: header fixo (some ao descer, volta ao subir) + menu · hero · Sobre · faixa horizontal · Projetos (lista vertical em WebGL, 4 projetos) · Contato · footer revelado com física · página de case (`/projetos/resilience`, só a Resilience tem case) · perfis de movimento · ícones animados (lucide-animated portado).
+
+**Fluxo de trabalho combinado com o Sávio**
+- Trabalhar na branch `feat/projetos-lista-webgl` (é ela que está em produção). Commit a cada pedido, mensagens em português.
+- **Mostrar no localhost antes de subir.** Deploy só quando ele pedir ("deploy"/"sobe"): `git push` da branch e `git push origin feat/projetos-lista-webgl:main` (fast-forward; o `main` gera o deploy de produção na Vercel). Cada deploy precisa de um pedido próprio.
+- Localhost: `npm run dev` (porta 5173; 5174 se ocupada). Para medir desempenho real, build de produção: `npm run build` + `npx vite preview --port 4317` (a 4173 é de outro projeto do Sávio).
+- Medir fps no painel do navegador do app só vale com ele visível e em foco; oculto, ele roda a ~1 fps (e a 30 fps sem foco) — use a duração de tarefas longas ou cronometre as operações direto.
+
+**Próximo passo combinado**: case da **Rastro** (Figma `EkNlXI9IkcTro1d91GQRta` — páginas style, ui, desktop/tablet/mobile-prototype, landing-prototype, email-templates). Depois Lutra e Pressets. Textos do case da Resilience ainda são provisórios.
+
+---
+
 ## 1. Fontes de referência
 
 | O quê | Onde |
@@ -170,6 +186,11 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 - **Mobile (< 1240px)**: sem trilho horizontal; vira blocos verticais (como o GSAP).
 
 ### 5.5 Projetos (fundo creme) — estilo Showcase do GSAP
+> **Substituído em 2026-11-27/28** pela lista vertical em WebGL (referência segerman.dev), em `src/components/sections/ProjectsList.vue` + `src/lib/projectsGL.js` (OGL). O carrossel abaixo (`ProjectsSection.vue`) continua no projeto só para comparação.
+> - Desktop: 3 colunas — à esquerda `{ Projetos }` + contador + selo da marca (roleta) + título + ferramentas + "Ver case", tudo fixo (sticky); no meio a lista de imagens desenhada em WebGL (curva, esticada e "pano" pela velocidade do scroll, entrada revelando de baixo); à direita o índice (nomes em 16px, alinhados à direita; só o do card no centro cresce, com marcador coral).
+> - **4 projetos**: Resilience, Rastro, Lutra e **Pressets** (loja de presets de guitarra da marca "Sales", Figma `Aa4otwxiM47PiWJgrauJIo`: logo em pincel, fundo Ink `#17181A`, Cream `#F6F4ED`, Orange `#FE6601`). Selos das marcas em `src/data/marks.js`.
+> - Sem WebGL / mobile / reduced motion: as imagens do DOM aparecem normalmente.
+
 - `{ Projetos }` + contador "01 / 02" à direita.
 - Carrossel **arrastável em loop** (Draggable + Inertia, setas e teclado): item ativo no centro com `scale(.875)` e opacidade 100%; vizinhos `scale(.975)`, opacidade 70%, cortados nas bordas; origem da escala no topo. Itens 2/3 da largura do trilho (960px no 1440), 16:9, raio 20.
 - Abaixo do ativo: shape-tema + título (ex.: "Resilience — identidade visual") e `{ferramentas}` em tom muted; botão stroke "Ver case →"; setas circulares ← → alinhadas à direita do ativo.
@@ -187,6 +208,9 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 > - Desktop ≥1240px com WebGL: uma tela — título grande, faixa horizontal (roda do mouse, arrasto, setas) desenhada pelo `ProjectsGL` em modo `horizontal`, contador, e no rodapé descrição · ficha (ano, função, entregáveis, site) · próximo projeto com case. Senão: página que rola com texto e grade de imagens.
 > - Troca de página com cortina em gradiente (App.vue). Voltar do case restaura a posição da home; links `#seção` a partir do case levam para a home.
 > - Para um novo case: exportar as imagens para `src/assets/projects/<id>/` e preencher `case` no projeto (descrição, ano, função, entregáveis, url, alts).
+> - Faixa **infinita**: cada imagem anda sozinha e reaparece do outro lado fora da tela; contador segue a imagem da frente (01 → 08 → 01). Poucas imagens se repetem (cópias `aria-hidden`).
+> - Botão **"Voltar aos projetos"** (canto superior esquerdo): volta no histórico se veio da home (posição exata restaurada), senão vai para `/#projetos`.
+> - Imagens do case: exportadas do Figma com `get_screenshot` (1920) e convertidas com **ffmpeg** para WebP 960/1920 (`-c:v libwebp -quality 82`). Não há Pillow/cwebp na máquina.
 
 ### 5.6 Contato (fundo escuro) — "cortina"
 > **Redesenhado em 2026-11-28** (Figma "Contato — redesenho (cabe em 1 tela)" + nota; componente "Contato / Canal" na página ui). Implementado em `src/components/sections/ContactSection.vue`, canais em `CHANNELS` (`src/data/site.js`). **Os cards abaixo foram substituídos por uma lista de canais** — o texto a seguir descreve a versão antiga.
@@ -218,6 +242,11 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 ---
 
 ## 6. Stack sugerida
+- **Rotas e troca de página** (`src/router.js`, `src/App.vue`): `vue-router` com `/` e `/projetos/:slug`. A cortina em gradiente **cobre a tela numa guarda do router antes de navegar** (o Vue desmonta a página que sai logo no início e as seções desfazem pins — a página encolheria e pularia de posição); a troca acontece por baixo e a cortina desce. A raiz da `HomePage` tem `display: contents` (a Transition exige raiz única, mas uma caixa cobriria o footer fixo e roubaria o mouse dele). Posição da home ao sair e fim da troca: `src/lib/navState.js`.
+- **Volta para a home**: a `HomePage` pula para a posição salva (ou `#seção`) já ao montar e reaplica a cada `ScrollTrigger.refresh` por ~8s (as seções ainda montam pins); chama `lenis.resize()` antes (o Lenis guarda a altura da página anterior). O `#hash` sai do endereço depois do salto.
+- **Montagens assíncronas** (esperam fonte, entrada da hero, WebGL) checam `useAlive()` (`src/lib/alive.js`) depois de cada `await` — senão criam ScrollTriggers órfãos ao trocar de página e o próximo `refresh` quebra.
+- **Ordem de carregamento** (`src/lib/idle.js`): a hero espera a rodada de SplitText/pins das outras seções (teto 0,7s) antes de animar; WebGL dos projetos e footer só depois da entrada da hero (`afterIntro`, imediato se a página abriu já naquela seção).
+- **WebGL** (`ProjectsGL`): um shader só para todas as imagens; texturas no tamanho exibido via `createImageBitmap` (reaproveitando a `<img>` da página, sem baixar de novo) e enviadas assim que ficam prontas (~2ms cada); criar o WebGL custa ~40ms (uma vez, antes das animações); cada reinício usa um canvas novo (contexto perdido não volta); perda de contexto cai para as imagens do DOM.
 - **Perfil de movimento** (`src/lib/motion.js`, em `<html data-motion>`): `full` (tudo), `lite` (aparelho com ≤4 núcleos ou ≤4 GB, ou economia de dados: sem rastro de shapes, sem desfoque no header, footer sem física e WebGL em 1x) e `reduce` (prefers-reduced-motion: sem animações e scroll nativo). Os componentes usam `isReduced`/`allowHeavy` daqui, não o media query direto. Forçar para testar: `?motion=lite|reduce|full`.
 - **Conteúdo nunca depende da animação para ficar visível**: entradas por scroll usam `once: true` (não somem ao voltar a rolagem), a hero espera as fontes no máximo 1,5s, e o WebGL dos projetos volta para as imagens do DOM se o contexto for perdido.
 - GSAP 3 (todos os plugins gratuitos): **ScrollTrigger, SplitText, Draggable, InertiaPlugin, MorphSVG, MotionPathPlugin, ScrollToPlugin**.
@@ -230,7 +259,11 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 
 ## 7. Pendências
 - [ ] E-mail, WhatsApp e @ do Instagram reais (hoje: `seu@email.com`, `+55 (00) 00000-0000`).
-- [ ] Páginas de case ("Ver case") dos 3 projetos; descrição, tags e shape-tema do Rastro.
+- [x] Página de case + case da Resilience (textos provisórios: descrição, ano 2026, função, entregáveis).
+- [ ] Cases de **Rastro** (próximo), Lutra e Pressets; descrição, tags e shape-tema do Rastro.
+- [ ] Textos definitivos do case da Resilience e link "Ver ao vivo" se houver.
+- [ ] Domínio próprio na Vercel (hoje `portifolio-sales-lake.vercel.app`).
+- [ ] Transição "imagem do card cresce até virar a primeira do case" (planejada, não feita; hoje é a cortina).
 - [ ] Shape do hover de cada link do menu (Contato ainda indefinido).
 - [ ] Revisar os textos (Sobre, descrições dos projetos) com a voz do Sávio.
 - [ ] Cor de destaque: coral (#ff5a36) foi mantido após testar azul/amarelo.
