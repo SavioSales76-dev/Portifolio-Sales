@@ -261,7 +261,7 @@ Igual à `home-animate` do GSAP: seção pinada, o wrapper anda em X de 0 até `
 ---
 
 ## 7. Pendências
-- [ ] E-mail, WhatsApp e @ do Instagram reais (hoje: `seu@email.com`, `+55 (00) 00000-0000`).
+- [x] E-mail, WhatsApp e @ do Instagram reais (`src/data/site.js`): saviosales.web@gmail.com, link de mensagem do WhatsApp (sem número; a linha mostra "Mandar mensagem"), @savio.sales_.
 - [x] Página de case + case da Resilience (textos provisórios: descrição, ano 2026, função, entregáveis).
 - [x] Case da **Rastro** (textos provisórios; shape-tema ainda `quadrants` provisório).
 - [x] Case da **Pressets** (textos provisórios).

@@ -16,7 +16,7 @@ import { scrollToTarget } from '@/lib/scroll'
 import { createShapePile } from '@/lib/shapePile'
 import { allowHeavy } from '@/lib/motion'
 import { afterIntro, idle } from '@/lib/idle'
-import { CONTACT, NAV, whatsappUrl } from '@/data/site'
+import { CONTACT, NAV } from '@/data/site'
 import AppButton from '@/components/ui/AppButton.vue'
 import Icon from '@/components/ui/Icon.vue'
 import Shape from '@/components/ui/Shape.vue'
@@ -24,7 +24,7 @@ import { isReduced } from '@/lib/motion'
 
 const CONTACT_LINKS = [
   { label: 'E-mail', href: `mailto:${CONTACT.email}` },
-  { label: 'WhatsApp', href: whatsappUrl(), external: true },
+  { label: 'WhatsApp', href: CONTACT.whatsapp, external: true },
   { label: 'Instagram', href: CONTACT.instagram, external: true },
 ]
 
