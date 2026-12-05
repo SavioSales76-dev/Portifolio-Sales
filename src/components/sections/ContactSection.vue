@@ -316,20 +316,28 @@ onBeforeUnmount(() => {
 
 /* ---------- Mobile: cada linha vira bloco ---------- */
 @media (max-width: 767px) {
+  /* Título e lista mais perto: no celular a seção já passa de uma tela */
+  .ct__inner { justify-content: flex-start; gap: 56px; }
   .ct-row__content {
-    grid-template-columns: 36px minmax(0, 1fr) 48px;
+    grid-template-columns: 32px minmax(0, 1fr) 48px;
     grid-template-areas:
       'idx label arrow'
       'idx value arrow'
       'idx caption arrow';
-    row-gap: 6px;
-    padding: 20px 0;
+    column-gap: 12px;
+    row-gap: 0;
+    padding: 28px 0;
   }
-  .ct-row__idx { grid-area: idx; align-self: start; padding-top: 8px; }
-  .ct-row__label { grid-area: label; }
+  .ct-row__idx { grid-area: idx; align-self: start; padding-top: 9px; }
+  .ct-row__label { grid-area: label; margin-bottom: 10px; }
   .ct-row__value { grid-area: value; }
-  .ct-row__caption { grid-area: caption; }
+  .ct-row__caption { grid-area: caption; margin-top: 4px; }
   .ct-row__arrow { grid-area: arrow; width: 48px; height: 48px; }
-  .ct-row__fill { border-radius: 12px; }
+  /* O gradiente do toque passa um pouco para fora do texto (no respiro da margem) e não
+     encosta nas linhas finas: número e seta não ficam colados na borda dele */
+  .ct-row__fill {
+    inset: 6px calc(-1 * min(14px, var(--gutter) - 4px));
+    border-radius: 14px;
+  }
 }
 </style>
