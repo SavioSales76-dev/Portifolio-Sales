@@ -158,6 +158,10 @@ onBeforeUnmount(() => {
   visibility: hidden;
   will-change: transform, opacity;
 }
+/* Telas pequenas: sem rastro (MQ.small) — fora da página, para não manter as camadas do pool */
+@media (max-width: 1023px) {
+  .shape-trail { display: none; }
+}
 .shape-trail__item :deep(svg) {
   width: 100%;
   height: 100%;

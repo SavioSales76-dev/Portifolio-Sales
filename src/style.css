@@ -138,11 +138,12 @@
   border-color: var(--color-cream);
 }
 
-/* SplitText com tag "span": letras/palavras precisam ser inline-block para aceitar transform */
+/* SplitText com tag "span": letras/palavras precisam ser inline-block para aceitar transform.
+   Sem will-change aqui: seriam ~700 camadas de GPU fixas (cada letra da página), o que trava o
+   scroll no celular. O GSAP já promove cada letra a camada só enquanto ela anima (force3D auto). */
 .split-char,
 .split-word {
   display: inline-block;
-  will-change: transform;
 }
 /* Linhas e suas máscaras (mask: "lines" gera .split-line-mask) precisam ser block para o clip funcionar */
 .split-line,

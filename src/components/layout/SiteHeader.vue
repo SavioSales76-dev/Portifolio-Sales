@@ -170,6 +170,15 @@ onBeforeUnmount(() => {
 }
 :global(html:not([data-motion="full"]) .site-header__bar--on-dark.is-scrolled) { background-color: rgb(14 16 15 / .96); }
 :global(html:not([data-motion="full"]) .site-header__bar--on-light.is-scrolled) { background-color: rgb(255 252 225 / .97); }
+/* Celular/tablet em pé: mesmo fundo quase opaco, sem desfoque (pesa no scroll) */
+@media (max-width: 1023px) {
+  .site-header__bar.is-scrolled {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .site-header__bar--on-dark.is-scrolled { background-color: rgb(14 16 15 / .96); }
+  .site-header__bar--on-light.is-scrolled { background-color: rgb(255 252 225 / .97); }
+}
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .site-header__bar--on-dark.is-scrolled { background-color: rgb(14 16 15 / .96); }
   .site-header__bar--on-light.is-scrolled { background-color: rgb(255 252 225 / .97); }
