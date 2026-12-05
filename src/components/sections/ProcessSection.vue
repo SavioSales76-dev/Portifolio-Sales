@@ -420,6 +420,22 @@ onBeforeUnmount(() => {
 .hs__rail-inner > .hs-word { display: contents; }
 .hs__ui { display: none; }
 
+/* As decorações acima ficam ~1em sobre a palavra (pensadas para o trilho de uma linha só).
+   Com a frase quebrada em várias linhas elas cairiam em cima da linha de cima: aqui as linhas
+   ganham mais respiro e as decorações ficam menores e mais baixas, dentro desse respiro. */
+@media (max-width: 1239px), (prefers-reduced-motion: reduce) {
+  .hs__rail-inner { row-gap: .72em; }
+  .hs-flower { left: 2.1em; top: -.5em; width: .52em; height: .52em; }
+  .hs-forma-1 { left: -.12em; top: -.56em; width: .46em; height: .46em; }
+  .hs-forma-2 { left: 2.3em; top: -.58em; width: .42em; height: .42em; }
+  .hs-forma-3 { left: 1.15em; top: -.5em; width: .36em; height: .36em; }
+  .hs-arc-1 { left: .3em; top: -.4em; width: .28em; height: .28em; }
+  .hs-arc-2 { left: 1.3em; top: -.48em; width: .32em; height: .32em; }
+  .hs-arc-3 { left: 2.4em; top: -.54em; width: .36em; height: .36em; }
+  .hs-arc-4 { left: 3.55em; top: -.56em; width: .4em; height: .4em; }
+  .hs-target { right: -.3em; top: -.52em; width: .46em; height: .46em; }
+}
+
 /* ---------- Trilho horizontal (desktop ≥1240px) ---------- */
 @media (min-width: 1240px) and (prefers-reduced-motion: no-preference) {
   .hs { --hs-fs: clamp(64px, min(8.9vw, 14.2svh), 160px); }

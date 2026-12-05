@@ -1,7 +1,8 @@
 <script setup>
 // Rastro de shapes no movimento do mouse: conforme o cursor anda pela tela, vai deixando
 // shapes do shapes.gallery pelo caminho. Cada um brota (scale + giro), escorrega um pouco na
-// direção do movimento e some. No mobile, o arrasto do dedo faz o mesmo.
+// direção do movimento e some. Em tablets grandes, o arrasto do dedo faz o mesmo; em telas
+// pequenas (< 1024px) e com movimento reduzido não há rastro.
 // Pool fixo de elementos reaproveitados: nada é criado/removido do DOM durante o movimento.
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { gsap, MQ } from '@/lib/gsap'
@@ -103,15 +104,18 @@ function onTouchMove(e) {
   move(t.clientX, t.clientY)
 }
 
-let mq
+// Sem rastro com movimento reduzido e em telas pequenas (celular/tablet em pé)
+let mq, mqSmall
 function onMotionPref() {
-  enabled = !mq.matches && allowHeavy
+  enabled = !mq.matches && !mqSmall.matches && allowHeavy
 }
 
 onMounted(() => {
   mq = window.matchMedia(MQ.reduceMotion)
+  mqSmall = window.matchMedia(MQ.small)
   onMotionPref()
   mq.addEventListener('change', onMotionPref)
+  mqSmall.addEventListener('change', onMotionPref)
   gsap.set(items.value, { autoAlpha: 0 })
   window.addEventListener('pointermove', onPointerMove, { passive: true })
   document.addEventListener('pointerout', onPointerOut)
@@ -120,6 +124,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   mq?.removeEventListener('change', onMotionPref)
+  mqSmall?.removeEventListener('change', onMotionPref)
   window.removeEventListener('pointermove', onPointerMove)
   document.removeEventListener('pointerout', onPointerOut)
   window.removeEventListener('touchstart', onTouchStart)

@@ -3,7 +3,8 @@
 // Layout: coluna esquerda fixa (rótulo, contador, detalhes do projeto ativo), coluna central com
 // as imagens empilhadas, índice fixo à direita. As imagens são desenhadas em WebGL (projectsGL.js)
 // sobre a posição dos <figure> do DOM e deformam com a velocidade do scroll.
-// Sem WebGL ou com movimento reduzido: as próprias imagens do DOM aparecem, sem deformação.
+// Sem WebGL, com movimento reduzido ou em tela pequena (< 1024px, pesado demais no celular):
+// as próprias imagens do DOM aparecem, sem deformação.
 import { useAlive } from '@/lib/alive'
 import { onMounted, onBeforeUnmount, ref, computed, nextTick } from 'vue'
 import { gsap, ScrollTrigger, SplitText, MQ } from '@/lib/gsap'
@@ -34,6 +35,7 @@ const marker = ref(null)
 
 const router = useRouter()
 const glActive = ref(false)
+const canvasKey = ref(0)
 const active = ref(0)
 const shown = ref(0)
 const current = computed(() => PROJECTS[shown.value])
@@ -228,7 +230,8 @@ function enter() {
 }
 
 async function initGL() {
-  if (reduceMotion || !supportsWebGL()) return
+  // Telas pequenas (celular/tablet em pé): o WebGL pesa demais, ficam as imagens do DOM
+  if (reduceMotion || mqSmall.matches || !supportsWebGL()) return
   try {
     gl = new ProjectsGL(canvas.value, PROJECTS.map((p, i) => ({ el: figures.value[i], media: p.media })))
     await gl.ready
@@ -274,6 +277,37 @@ function onResize() {
   gl?.resize()
 }
 
+// Desliga o WebGL de propósito (a tela ficou pequena): volta para as imagens do DOM
+function teardownGL() {
+  if (!gl) return
+  gsap.ticker.remove(tick)
+  canvas.value?.removeEventListener('webglcontextlost', onContextLost)
+  gl.destroy()
+  gl = null
+  revealed = false
+  glActive.value = false
+  if (canvas.value) canvas.value.style.display = 'none'
+  domFallback(false)
+}
+
+// Cruzou o breakpoint de tela pequena (girar o tablet, redimensionar a janela)
+const mqSmall = window.matchMedia(MQ.small)
+let glReady = false // a carga inicial (depois da entrada da hero) já aconteceu
+async function onSmallChange() {
+  if (mqSmall.matches) return teardownGL()
+  if (gl || !glReady) return
+  // o canvas antigo teve o contexto descartado (destroy): um canvas novo para o WebGL
+  canvasKey.value++
+  await nextTick()
+  if (!alive() || mqSmall.matches) return
+  if (canvas.value) canvas.value.style.visibility = visible ? 'visible' : 'hidden'
+  await initGL()
+  if (gl) {
+    ctx?.revert() // o WebGL assume as imagens e o projeto ativo (tick)
+    ctx = null
+  }
+}
+
 const alive = useAlive()
 onMounted(async () => {
   reduceMotion = isReduced
@@ -292,6 +326,8 @@ onMounted(async () => {
   if (!alive()) return
   await initGL()
   if (!alive()) return
+  glReady = true
+  mqSmall.addEventListener('change', onSmallChange)
   window.addEventListener('resize', onResize)
   // o WebGL não muda o layout: recalcular todas as animações de rolagem aqui (dezenas de ms)
   // só é preciso no caminho sem WebGL, que cria gatilhos novos
@@ -304,6 +340,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   gsap.killTweensOf(markState)
   gsap.ticker.remove(tick)
+  mqSmall.removeEventListener('change', onSmallChange)
   window.removeEventListener('resize', onResize)
   io?.disconnect()
   swapTweens.forEach((t) => t.kill())
@@ -318,7 +355,7 @@ onBeforeUnmount(() => {
 <template>
   <section id="projetos" ref="root" data-header-tone="light" class="pl" :class="{ 'pl--gl': glActive }" aria-labelledby="pl-title">
     <!-- WebGL: fixo na tela, abaixo do conteúdo (z-10) e acima do fundo das seções -->
-    <canvas ref="canvas" class="pl__canvas" aria-hidden="true" />
+    <canvas :key="canvasKey" ref="canvas" class="pl__canvas" aria-hidden="true" />
 
     <div class="pl__inner relative z-10">
       <!-- Coluna esquerda (fixa enquanto a lista rola) -->

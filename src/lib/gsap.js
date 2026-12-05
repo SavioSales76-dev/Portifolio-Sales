@@ -36,6 +36,8 @@ export const EASE = {
 export const MQ = {
   desktop: '(min-width: 1240px)',
   mobile: '(max-width: 1239px)',
+  // Telas pequenas (celular e tablet em pé): sem WebGL nos projetos e sem rastro de shapes
+  small: '(max-width: 1023px)',
   reduceMotion: '(prefers-reduced-motion: reduce)',
 }
 
